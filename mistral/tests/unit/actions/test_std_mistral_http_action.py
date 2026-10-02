@@ -35,7 +35,7 @@ def get_success_fake_response():
 
 
 class MistralHTTPActionTest(base.BaseTest):
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_http_action(self, mocked_method):
         mocked_method.return_value = get_success_fake_response()
         mock_ctx = mock.Mock()

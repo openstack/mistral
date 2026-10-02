@@ -14,7 +14,6 @@
 
 from http import HTTPStatus
 import json
-import requests
 
 from oslo_log import log as logging
 
@@ -31,17 +30,17 @@ class WebhookPublisher(base.NotificationPublisher):
         url = kwargs.get('url')
         headers = kwargs.get('headers', {})
 
-        # SSRF egress policy: the webhook url comes from the caller-supplied
-        # notify params, so validate it before the engine issues the POST.
-        egress.validate_url(url)
-
-        resp = requests.post(
-            url,
-            data=json.dumps(data),
-            headers=headers,
-            timeout=(3, 10),
-            allow_redirects=False,
-        )
+        # The webhook url comes from the caller-supplied notify params:
+        # the egress session enforces the SSRF policy on it.
+        # See lp-2168429
+        with egress.session() as session:
+            resp = session.post(
+                url,
+                data=json.dumps(data),
+                headers=headers,
+                timeout=(3, 10),
+                allow_redirects=False,
+            )
 
         LOG.info(
             "Webook request url=%s code=%s",

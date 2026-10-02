@@ -200,8 +200,9 @@ class HTTPAction(actions.Action):
         HTTP Auth.
     :param timeout: (optional) Float describing the timeout of the request
         in seconds.
-    :param allow_redirects: (optional) Boolean. Set to True if POST/PUT/DELETE
-        redirect following is allowed.
+    :param allow_redirects: (optional) Boolean. Set to True to follow HTTP
+        redirects. Every redirect target is validated against the egress
+        policy like the initial URL.
     :param proxies: (optional) Dictionary mapping protocol to the URL of
         the proxy.
     :param verify: (optional) if ``True``, the SSL cert will be verified.
@@ -253,12 +254,6 @@ class HTTPAction(actions.Action):
         self.verify = verify
 
     def run(self, context):
-        # SSRF egress policy: reject non-http(s) schemes and hosts that
-        # resolve to blocked addresses (loopback / link-local incl. the
-        # cloud metadata service, plus operator-configured CIDRs) before
-        # issuing the request.
-        egress.validate_url(self.url)
-
         # Redact credentials so they never reach the logs: 'auth' holds an
         # HTTP Basic/Digest password or a bearer token, 'cookies' hold
         # session secrets, 'params', 'url' and 'proxies' may carry
@@ -292,49 +287,60 @@ class HTTPAction(actions.Action):
             self.verify,
         )
 
-        try:
-            url_data = parse.urlsplit(self.url)
-            if 'https' == url_data.scheme:
-                action_verify = self.verify
-            else:
-                action_verify = None
+        # The egress session enforces the SSRF policy (scheme, denied
+        # CIDRs, allowed hosts) on the URL and on every redirect hop,
+        # and pins each connection to the address it validated.
+        # See lp-2168429
+        with egress.session() as session:
+            try:
+                url_data = parse.urlsplit(self.url)
+                if 'https' == url_data.scheme:
+                    action_verify = self.verify
+                else:
+                    action_verify = None
 
-            # Default the request timeout so a slow/never-ending peer
-            # cannot pin the executor forever.
-            timeout = self.timeout
-            if timeout is None:
-                timeout = CONF.action_std_http.default_timeout
+                # Default the request timeout so a slow/never-ending peer
+                # cannot pin the executor forever.
+                timeout = self.timeout
+                if timeout is None:
+                    timeout = CONF.action_std_http.default_timeout
 
-            resp = requests.request(
-                self.method,
-                self.url,
-                params=self.params,
-                data=self.body,
-                json=self.json,
-                headers=self.headers,
-                cookies=self.cookies,
-                auth=self.auth,
-                timeout=timeout,
-                allow_redirects=self.allow_redirects,
-                proxies=self.proxies,
-                verify=action_verify,
-                stream=True,
-            )
-        except Exception as e:
-            LOG.exception(
-                "Failed to send HTTP request for action execution: %s",
-                context.execution.action_execution_id,
-            )
-            raise exc.ActionException("Failed to send HTTP request: %s" % e)
+                resp = session.request(
+                    self.method,
+                    self.url,
+                    params=self.params,
+                    data=self.body,
+                    json=self.json,
+                    headers=self.headers,
+                    cookies=self.cookies,
+                    auth=self.auth,
+                    timeout=timeout,
+                    allow_redirects=self.allow_redirects,
+                    proxies=egress.pin_proxies(session, self.proxies),
+                    verify=action_verify,
+                    stream=True,
+                )
+            except exc.UrlNotAllowedException:
+                raise
+            except Exception as e:
+                LOG.exception(
+                    "Failed to send HTTP request for action execution: %s",
+                    context.execution.action_execution_id,
+                )
+                raise exc.ActionException(
+                    "Failed to send HTTP request: %s" % e
+                )
 
-        try:
-            resp._content = _read_body(
-                resp, CONF.action_std_http.max_response_size_bytes
-            )
-        except requests.RequestException as e:
-            raise exc.ActionException("Failed to read HTTP response: %s" % e)
-        finally:
-            resp.close()
+            try:
+                resp._content = _read_body(
+                    resp, CONF.action_std_http.max_response_size_bytes
+                )
+            except requests.RequestException as e:
+                raise exc.ActionException(
+                    "Failed to read HTTP response: %s" % e
+                )
+            finally:
+                resp.close()
 
         LOG.info("HTTP action response: %s", resp.status_code)
         LOG.debug(

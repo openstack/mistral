@@ -1156,8 +1156,9 @@ Input parameters:
 -  **auth** - Auth to enable Basic/Digest/Custom HTTP Auth. *Optional*.
 -  **timeout** - Float describing the timeout of the request in seconds.
    *Optional*.
--  **allow_redirects** - Boolean. Set to True if POST/PUT/DELETE
-   redirect following is allowed. *Optional*.
+-  **allow_redirects** - Boolean. Set to True to follow HTTP redirects.
+   Every redirect target is validated against the egress policy like the
+   initial URL. *Optional*. Default is 'False'.
 -  **proxies** - Dictionary mapping protocol to the URL of the proxy.
    *Optional*.
 -  **verify** - Either a boolean, in which case it controls whether we verify

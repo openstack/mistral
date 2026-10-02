@@ -1,0 +1,28 @@
+---
+security:
+  - |
+    The ``std.http`` action and the webhook notifier now enforce the
+    ``[action_std_http]`` egress policy on every connection they open, not
+    only on the initial URL:
+
+    * every HTTP redirect target is validated before it is followed.
+      Previously, with ``allow_redirects=True``, an allowed URL could
+      redirect the executor to a blocked destination such as the cloud
+      metadata service;
+    * each connection is pinned to the address the policy validated, while
+      the Host header and TLS verification keep the hostname, so a DNS
+      rebinding between the check and the connection no longer works. A
+      host that does not resolve now fails before any connection;
+    * the proxies given in the ``proxies`` argument of ``std.http`` are
+      validated against ``allowed_hosts`` and ``denied_cidrs`` like a target
+      and must use http or https; an http proxy is also pinned to the
+      addresses validated. Proxies set in the environment of the executor
+      are not affected.
+upgrade:
+  - |
+    ``requests`` 2.32.3 or newer is now required.
+  - |
+    ``std.http`` now rejects a ``proxies`` argument pointing to a proxy that
+    is not http or https (such as ``socks5://``), that is not in
+    ``[action_std_http] allowed_hosts`` when that option is set, or that
+    resolves to an address in ``[action_std_http] denied_cidrs``.
