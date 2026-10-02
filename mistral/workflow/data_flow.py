@@ -303,10 +303,9 @@ def add_openstack_data_to_context(wf_ex):
 
         if exec_ctx:
             openstack_ctx = exec_ctx.to_dict()
-            if 'auth_token' in openstack_ctx:
-                openstack_ctx['auth_token'] = '***'
-            if 'service_catalog' in openstack_ctx:
-                openstack_ctx['service_catalog'] = '***'
+            for key in ('auth_token', 'target_auth_token', 'service_catalog'):
+                if openstack_ctx.get(key):
+                    openstack_ctx[key] = '***'
 
             wf_ex.context.update({'openstack': openstack_ctx})
 
