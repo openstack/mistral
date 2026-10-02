@@ -1,0 +1,29 @@
+---
+security:
+  - |
+    The ``X-Target-*`` headers used to run OpenStack actions against an
+    external cloud no longer override the identity keystone validated for
+    the request. ``X-Target-Project-Id``, ``X-Target-User-Id`` and
+    ``X-Target-Auth-Token`` were copied into the request context as the
+    caller's project, user and token without any validation, so any
+    authenticated user could pick an arbitrary project and read, create or
+    delete that project's Mistral resources. The target credentials are now
+    kept apart from the authenticated identity and only handed to the
+    actions executed on the target cloud. ``X-Target-User-Id`` is now
+    ignored: the actions authenticate with the target token alone.
+upgrade:
+  - |
+    Resources created through the ``X-Target-*`` headers are now owned by
+    the project of the token that authenticated with Mistral. Resources
+    created before this fix carry the ``X-Target-Project-Id`` that was sent
+    at the time, an ID unknown to the local keystone: they are no longer
+    reachable by their creators, only by admins. Operators who know which
+    local project created them can update the ``project_id`` column by
+    hand.
+  - |
+    In an execution started with the ``X-Target-*`` headers,
+    ``$.openstack.project_id``, ``$.openstack.user_name`` and
+    ``$.openstack.auth_token`` now hold the identity that authenticated with
+    Mistral. The target values are in ``$.openstack.target_project_id`` and
+    ``$.openstack.target_user_name``: workflows that build calls to the
+    target cloud from ``$.openstack.project_id`` must switch to them.

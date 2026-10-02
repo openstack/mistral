@@ -122,6 +122,11 @@ Mistral, that is, to check if the user is allowed to utilize the Mistral
 service. Whereas the `OS_TARGET_*` parameters are used to define the user that
 executes the workflow on the external cloud, keystone2.example.com.
 
+Ownership of and access to Mistral resources (workflows, executions,
+environments, ...) always follow the `OS_*` identity. The `OS_TARGET_*`
+credentials are only handed to the OpenStack actions run on the external
+cloud; they never change who the user is for Mistral itself.
+
 Use cases
 ^^^^^^^^^
 
