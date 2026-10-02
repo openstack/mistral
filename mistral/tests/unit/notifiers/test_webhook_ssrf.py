@@ -15,13 +15,15 @@
 import socket
 from unittest import mock
 
+from requests import adapters
+
 from mistral import exceptions as exc
 from mistral.notifiers.publishers import webhook
 from mistral.tests.unit import base
 
 
 class WebhookPublisherSsrfTest(base.BaseTest):
-    @mock.patch('mistral.notifiers.publishers.webhook.requests.post')
+    @mock.patch.object(adapters.HTTPAdapter, 'send')
     @mock.patch.object(socket, 'getaddrinfo')
     def test_publish_to_metadata_is_blocked(self, gai, post):
         gai.return_value = [
@@ -38,5 +40,5 @@ class WebhookPublisherSsrfTest(base.BaseTest):
             url='http://169.254.169.254/'
         )
 
-        # The request must never be issued.
+        # The request must never reach the wire.
         post.assert_not_called()
