@@ -60,6 +60,9 @@ class MistralContext(oslo_context.RequestContext):
         expires_at=None,
         trust_id=None,
         is_target=False,
+        target_auth_token=None,
+        target_project_id=None,
+        target_user_name=None,
         root_execution_id=None,
         execution_trust=False,
         **kwargs,
@@ -74,6 +77,10 @@ class MistralContext(oslo_context.RequestContext):
         self.expires_at = expires_at
         self.trust_id = trust_id
         self.is_target = is_target
+        # Client-supplied, never validated: not the authenticated identity.
+        self.target_auth_token = target_auth_token
+        self.target_project_id = target_project_id
+        self.target_user_name = target_user_name
         self.root_execution_id = root_execution_id
         self.execution_trust = execution_trust
 
@@ -114,6 +121,9 @@ class MistralContext(oslo_context.RequestContext):
                 'expires_at': self.expires_at,
                 'trust_id': self.trust_id,
                 'is_target': self.is_target,
+                'target_auth_token': self.target_auth_token,
+                'target_project_id': self.target_project_id,
+                'target_user_name': self.target_user_name,
                 'root_execution_id': self.root_execution_id,
                 'execution_trust': self.execution_trust,
             }
@@ -136,6 +146,9 @@ class MistralContext(oslo_context.RequestContext):
         kwargs.setdefault('expires_at', values.get('expires_at'))
         kwargs.setdefault('trust_id', values.get('trust_id'))
         kwargs.setdefault('is_target', values.get('is_target', False))
+        kwargs.setdefault('target_auth_token', values.get('target_auth_token'))
+        kwargs.setdefault('target_project_id', values.get('target_project_id'))
+        kwargs.setdefault('target_user_name', values.get('target_user_name'))
         kwargs.setdefault('root_execution_id', values.get('root_execution_id'))
         kwargs.setdefault(
             'execution_trust', values.get('execution_trust', False)
@@ -206,15 +219,14 @@ def _extract_mistral_auth_params(headers):
             # TODO(akovi): Target cert not handled yet
             'auth_cacert': None,
             'insecure': insecure,
-            'auth_token': headers.get('X-Target-Auth-Token'),
             'auth_uri': headers.get('X-Target-Auth-Uri'),
-            'project_id': headers.get('X-Target-Project-Id'),
-            'user_id': headers.get('X-Target-User-Id'),
-            'user_name': headers.get('X-Target-User-Name'),
             'region_name': headers.get('X-Target-Region-Name'),
             'is_target': True,
+            'target_auth_token': headers.get('X-Target-Auth-Token'),
+            'target_project_id': headers.get('X-Target-Project-Id'),
+            'target_user_name': headers.get('X-Target-User-Name'),
         }
-        if not params['auth_token']:
+        if not params['target_auth_token']:
             raise (
                 exc.MistralException(
                     'Target auth URI (X-Target-Auth-Uri) target auth token '
@@ -340,17 +352,29 @@ def create_action_context(execution_ctx):
 
     context = ctx()
 
+    if context.is_target:
+        auth_token = context.target_auth_token
+        project_id = context.target_project_id
+        # No header carries the target project name.
+        project_name = None
+        user_name = context.target_user_name
+    else:
+        auth_token = context.auth_token
+        project_id = context.project_id
+        project_name = context.project_name
+        user_name = context.user_name
+
     security_ctx = lib_ctx.SecurityContext(
         auth_cacert=context.auth_cacert,
-        auth_token=context.auth_token,
+        auth_token=auth_token,
         auth_uri=context.auth_uri,
         expires_at=context.expires_at,
         insecure=context.insecure,
         is_target=context.is_target,
         is_trust_scoped=context.is_trust_scoped,
-        project_id=context.project_id,
-        project_name=context.project_name,
-        user_name=context.user_name,
+        project_id=project_id,
+        project_name=project_name,
+        user_name=user_name,
         redelivered=context.redelivered,
         region_name=context.region_name,
         service_catalog=context.service_catalog,

@@ -1243,6 +1243,8 @@ class DataFlowTest(test_base.BaseTest):
         mock_conf.pecan.auth_enable = True
         mock_auth.ctx.return_value.to_dict.return_value = {
             'auth_token': 'secret-token-value',
+            'target_auth_token': 'target-token-value',
+            'target_project_id': 'target-project',
             'project_id': 'my-project',
             'user_id': 'my-user',
             'service_catalog': '[{"type": "compute"}]',
@@ -1258,6 +1260,8 @@ class DataFlowTest(test_base.BaseTest):
         openstack_ctx = wf_ex.context['openstack']
 
         self.assertEqual('***', openstack_ctx['auth_token'])
+        self.assertEqual('***', openstack_ctx['target_auth_token'])
         self.assertEqual('***', openstack_ctx['service_catalog'])
         self.assertEqual('my-project', openstack_ctx['project_id'])
+        self.assertEqual('target-project', openstack_ctx['target_project_id'])
         self.assertEqual('my-user', openstack_ctx['user_id'])
