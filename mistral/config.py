@@ -1207,6 +1207,18 @@ yaql_opts = [
         default=False,
         help=_('Enables or disables delegate expression parsing.'),
     ),
+    cfg.BoolOpt(
+        'regex',
+        default=False,
+        help=_(
+            'Enables the YAQL regular expression functions (regex(), '
+            'matches(), search(), replace(), the =~ and !~ operators, '
+            '...). They are disabled by default because they run user '
+            'supplied patterns. This could be dangerous and lead to '
+            'unbounded CPU spin. Set this to True only if your workflow '
+            'authors are trusted.'
+        ),
+    ),
 ]
 
 

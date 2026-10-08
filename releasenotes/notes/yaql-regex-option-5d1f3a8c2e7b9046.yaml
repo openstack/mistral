@@ -1,0 +1,18 @@
+---
+upgrade:
+  - |
+    Added the ``[yaql] regex`` option, ``False`` by default. The YAQL regular
+    expression functions and operators (``regex()``, ``matches()``,
+    ``search()``, ``replace()``, ``=~``, ``!~``, ...) are therefore no longer
+    available in workflow expressions after upgrade: a workflow that uses
+    them fails at evaluation time with an "unknown function" error.
+    Operators who need them and trust their workflow authors can set
+    ``[yaql] regex = True`` to restore the previous behaviour.
+security:
+  - |
+    YAQL regular expressions run user supplied patterns through the Python
+    ``re`` module, whose backtracking matcher can be made to spin for an
+    unbounded time. The evaluation holds the GIL, so a single workflow
+    stalls the whole engine process for every tenant, and it cannot be
+    interrupted by a timeout. They are now disabled by default and can be
+    re-enabled with ``[yaql] regex = True``.
