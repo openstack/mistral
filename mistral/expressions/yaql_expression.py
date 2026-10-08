@@ -54,7 +54,7 @@ def get_yaql_context(data_context):
     global ROOT_YAQL_CONTEXT
 
     if not ROOT_YAQL_CONTEXT:
-        ROOT_YAQL_CONTEXT = yaql.create_context()
+        ROOT_YAQL_CONTEXT = yaql.create_context(regex=_YAQL_CONF.regex)
 
         _register_yaql_functions(ROOT_YAQL_CONTEXT)
 
@@ -117,7 +117,8 @@ def get_yaql_engine_class():
             get_yaql_engine_options(),
             {
                 "keyword_operator": _YAQL_CONF.keyword_operator,
-                "allow_delegates": _YAQL_CONF.allow_delegates
+                "allow_delegates": _YAQL_CONF.allow_delegates,
+                "regex": _YAQL_CONF.regex
             }
         )
     )
