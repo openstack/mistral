@@ -757,6 +757,15 @@ yaql_opts = [
         'allow_delegates',
         default=False,
         help=_('Enables or disables delegate expression parsing.')
+    ),
+    cfg.BoolOpt(
+        'regex',
+        default=True,
+        help=_('Enables the YAQL regular expression functions (regex(), '
+               'matches(), search(), replace(), the =~ and !~ operators, '
+               '...). They are enabled by default to keep backward '
+               'compatibility. This could be dangerous and lead to '
+               'unbounded CPU spin.')
     )
 ]
 
