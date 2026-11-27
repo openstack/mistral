@@ -89,3 +89,50 @@ class HttpActionHardeningTest(base.BaseTest):
         result = std.HTTPAction(url=URL).run(mock.Mock())
 
         self.assertEqual(200, result['status'])
+
+    @mock.patch.object(requests, 'request')
+    def test_response_is_streamed(self, req):
+        req.return_value = base.FakeHTTPResponse(json.dumps({}), 200)
+
+        std.HTTPAction(url=URL).run(mock.Mock())
+
+        self.assertTrue(req.call_args.kwargs['stream'])
+
+    @mock.patch.object(requests, 'request')
+    def test_oversized_body_without_content_length_is_rejected(self, req):
+        self.override_config(
+            'max_response_size_bytes', 100, group='action_std_http'
+        )
+        resp = base.FakeHTTPResponse('x' * 101, 200)
+        resp.close = mock.Mock()
+        req.return_value = resp
+
+        self.assertRaises(
+            exc.ActionException, std.HTTPAction(url=URL).run, mock.Mock()
+        )
+        resp.close.assert_called_once_with()
+
+    @mock.patch.object(requests, 'request')
+    def test_body_larger_than_content_length_is_rejected(self, req):
+        self.override_config(
+            'max_response_size_bytes', 100, group='action_std_http'
+        )
+        req.return_value = base.FakeHTTPResponse(
+            'x' * 101, 200, headers={'Content-Length': '10'}
+        )
+
+        self.assertRaises(
+            exc.ActionException, std.HTTPAction(url=URL).run, mock.Mock()
+        )
+
+    @mock.patch.object(requests, 'request')
+    def test_read_error_is_wrapped(self, req):
+        resp = base.FakeHTTPResponse('x', 200)
+        resp.iter_content = mock.Mock(
+            side_effect=requests.exceptions.ChunkedEncodingError('boom')
+        )
+        req.return_value = resp
+
+        self.assertRaises(
+            exc.ActionException, std.HTTPAction(url=URL).run, mock.Mock()
+        )

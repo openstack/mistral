@@ -979,15 +979,14 @@ action_std_http_opts = [
         default=5242880,
         min=0,
         help=_(
-            'Maximum size (bytes) of a std.http response, checked against '
-            'the response Content-Length before buffering it into the '
-            'action result. Defaults to 5 MiB, which is above the '
-            'persistable result size ([engine] '
+            'Maximum size (bytes) of a std.http response body. The '
+            'response is streamed and rejected as soon as its declared '
+            'Content-Length or the bytes read exceed this limit, so a very '
+            'large body cannot exhaust executor memory. Defaults to 5 MiB, '
+            'which is above the persistable result size ([engine] '
             'execution_field_size_limit_kb, 1 MiB by default) so it does '
-            'not reject a response that could otherwise be stored, while '
-            'preventing a very large body from exhausting executor '
-            'memory. 0 disables the check. Responses without a '
-            'Content-Length are not bounded by this option.'
+            'not reject a response that could otherwise be stored. 0 '
+            'disables the check.'
         ),
     ),
 ]

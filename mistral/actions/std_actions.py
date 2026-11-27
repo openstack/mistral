@@ -155,6 +155,31 @@ class FailAction(actions.Action):
         raise exc.ActionException('Fail action expected exception.')
 
 
+def _read_body(resp, max_size):
+    if not max_size:
+        return resp.content
+
+    content_length = resp.headers.get('Content-Length')
+
+    if content_length and int(content_length) > max_size:
+        raise exc.ActionException(
+            "HTTP response is too large (Content-Length=%s, "
+            "limit=%s bytes)." % (content_length, max_size)
+        )
+
+    body = bytearray()
+
+    for chunk in resp.iter_content(chunk_size=65536):
+        body.extend(chunk)
+
+        if len(body) > max_size:
+            raise exc.ActionException(
+                "HTTP response is too large (limit=%s bytes)." % max_size
+            )
+
+    return bytes(body)
+
+
 class HTTPAction(actions.Action):
     """HTTP action.
 
@@ -293,6 +318,7 @@ class HTTPAction(actions.Action):
                 allow_redirects=self.allow_redirects,
                 proxies=self.proxies,
                 verify=action_verify,
+                stream=True,
             )
         except Exception as e:
             LOG.exception(
@@ -301,23 +327,14 @@ class HTTPAction(actions.Action):
             )
             raise exc.ActionException("Failed to send HTTP request: %s" % e)
 
-        # Reject an over-large response (by declared Content-Length) before
-        # buffering it into the action result. 0 disables the cap. Note:
-        # responses without a Content-Length (e.g. chunked) are not bounded
-        # here - the request timeout above is the backstop for those.
-        max_size = CONF.action_std_http.max_response_size_bytes
-
-        if max_size:
-            content_length = resp.headers.get('Content-Length')
-
-            if content_length and int(content_length) > max_size:
-                if hasattr(resp, 'close'):
-                    resp.close()
-
-                raise exc.ActionException(
-                    "HTTP response is too large (Content-Length=%s, "
-                    "limit=%s bytes)." % (content_length, max_size)
-                )
+        try:
+            resp._content = _read_body(
+                resp, CONF.action_std_http.max_response_size_bytes
+            )
+        except requests.RequestException as e:
+            raise exc.ActionException("Failed to read HTTP response: %s" % e)
+        finally:
+            resp.close()
 
         LOG.info("HTTP action response: %s", resp.status_code)
         LOG.debug(

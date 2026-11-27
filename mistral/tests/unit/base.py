@@ -117,6 +117,16 @@ class FakeHTTPResponse(object):
     def json(self, **kwargs):
         return json.loads(self.text, **kwargs)
 
+    def iter_content(self, chunk_size=1):
+        body = self.content or b''
+        if isinstance(body, str):
+            body = body.encode('utf-8')
+        for i in range(0, len(body), chunk_size):
+            yield body[i : i + chunk_size]
+
+    def close(self):
+        pass
+
 
 class BaseTest(base.BaseTestCase):
     def setUp(self):

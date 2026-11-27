@@ -79,4 +79,5 @@ class MistralHTTPActionTest(base.BaseTest):
             allow_redirects=True,
             proxies=None,
             verify=None,
+            stream=True,
         )

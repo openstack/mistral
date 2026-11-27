@@ -114,6 +114,7 @@ class ActionDefaultTest(base.EngineTestCase):
             allow_redirects=None,
             proxies=None,
             verify=None,
+            stream=True,
             auth=EXPECTED_ENV_AUTH,
             timeout=ENV['__actions']['std.http']['timeout'],
         )
@@ -150,6 +151,7 @@ class ActionDefaultTest(base.EngineTestCase):
             allow_redirects=None,
             proxies=None,
             verify=None,
+            stream=True,
             auth=EXPECTED_ENV_AUTH,
             timeout=60,
         )
@@ -197,6 +199,7 @@ class ActionDefaultTest(base.EngineTestCase):
                     proxies=None,
                     auth=EXPECTED_ENV_AUTH,
                     verify=None,
+                    stream=True,
                     timeout=ENV['__actions']['std.http']['timeout'],
                 )
                 for url in wf_input['links']

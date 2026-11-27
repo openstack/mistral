@@ -1,0 +1,8 @@
+---
+security:
+  - |
+    The ``std.http`` action now streams the response body and stops reading
+    as soon as it exceeds ``[action_std_http] max_response_size_bytes``.
+    Previously the whole body was downloaded into executor memory before the
+    limit was checked, and responses without a ``Content-Length`` header were
+    not limited at all.
