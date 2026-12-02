@@ -83,7 +83,7 @@ wf1_with_items:
 
 class ActionDefaultTest(base.EngineTestCase):
     @mock.patch.object(
-        requests,
+        requests.Session,
         'request',
         mock.MagicMock(return_value=test_base.FakeHTTPResponse('', 200, 'OK')),
     )
@@ -103,7 +103,7 @@ class ActionDefaultTest(base.EngineTestCase):
             self.assertEqual(states.SUCCESS, wf_ex.state)
             self._assert_single_item(wf_ex.task_executions, name='task1')
 
-        requests.request.assert_called_with(
+        requests.Session.request.assert_called_with(
             'GET',
             'https://api.library.org/books',
             params=None,
@@ -120,7 +120,7 @@ class ActionDefaultTest(base.EngineTestCase):
         )
 
     @mock.patch.object(
-        requests,
+        requests.Session,
         'request',
         mock.MagicMock(return_value=test_base.FakeHTTPResponse('', 200, 'OK')),
     )
@@ -140,7 +140,7 @@ class ActionDefaultTest(base.EngineTestCase):
             self.assertEqual(states.SUCCESS, wf_ex.state)
             self._assert_single_item(wf_ex.task_executions, name='task1')
 
-        requests.request.assert_called_with(
+        requests.Session.request.assert_called_with(
             'GET',
             'https://api.library.org/books',
             params=None,
@@ -157,7 +157,7 @@ class ActionDefaultTest(base.EngineTestCase):
         )
 
     @mock.patch.object(
-        requests,
+        requests.Session,
         'request',
         mock.MagicMock(return_value=test_base.FakeHTTPResponse('', 200, 'OK')),
     )
@@ -205,4 +205,4 @@ class ActionDefaultTest(base.EngineTestCase):
                 for url in wf_input['links']
             ]
 
-        requests.request.assert_has_calls(calls, any_order=True)
+        requests.Session.request.assert_has_calls(calls, any_order=True)
