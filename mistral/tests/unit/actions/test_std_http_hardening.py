@@ -25,7 +25,7 @@ URL = 'http://some_url'
 
 
 class HttpActionHardeningTest(base.BaseTest):
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_default_timeout_applied_when_unset(self, req):
         self.override_config('default_timeout', 42, group='action_std_http')
         req.return_value = base.FakeHTTPResponse(
@@ -37,7 +37,7 @@ class HttpActionHardeningTest(base.BaseTest):
 
         self.assertEqual(42, req.call_args.kwargs['timeout'])
 
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_action_timeout_overrides_default(self, req):
         self.override_config('default_timeout', 42, group='action_std_http')
         req.return_value = base.FakeHTTPResponse(json.dumps({}), 200)
@@ -46,7 +46,7 @@ class HttpActionHardeningTest(base.BaseTest):
 
         self.assertEqual(5, req.call_args.kwargs['timeout'])
 
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_oversized_response_is_rejected(self, req):
         self.override_config('max_response_size_bytes', 100,
                              group='action_std_http')
@@ -60,7 +60,7 @@ class HttpActionHardeningTest(base.BaseTest):
             mock.Mock()
         )
 
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_default_response_cap_rejects_huge_response(self, req):
         # With the default 5 MiB cap (no override), a response declaring a
         # very large Content-Length is rejected.
@@ -74,7 +74,7 @@ class HttpActionHardeningTest(base.BaseTest):
             mock.Mock()
         )
 
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_response_within_limit_is_allowed(self, req):
         self.override_config('max_response_size_bytes', 100,
                              group='action_std_http')

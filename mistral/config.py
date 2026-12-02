@@ -747,9 +747,10 @@ action_std_http_opts = [
         'allowed_hosts',
         default=[],
         help=_('Optional allow-list of hostnames that the std.http action '
-               'and the webhook notifier may connect to. If empty (the '
-               'default) any host is allowed except those blocked by the '
-               'egress policy; if set, only these hosts are allowed.')
+               '(targets and the proxies it is given) and the webhook '
+               'notifier may connect to. If empty (the default) any host is '
+               'allowed except those blocked by the egress policy; if set, '
+               'only these hosts are allowed.')
     ),
     cfg.ListOpt(
         'denied_cidrs',

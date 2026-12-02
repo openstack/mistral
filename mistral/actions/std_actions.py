@@ -23,7 +23,6 @@ from urllib import parse
 
 from oslo_config import cfg
 from oslo_log import log as logging
-import requests
 
 from mistral import exceptions as exc
 from mistral import utils
@@ -161,8 +160,9 @@ class HTTPAction(actions.Action):
         HTTP Auth.
     :param timeout: (optional) Float describing the timeout of the request
         in seconds.
-    :param allow_redirects: (optional) Boolean. Set to True if POST/PUT/DELETE
-        redirect following is allowed.
+    :param allow_redirects: (optional) Boolean. Set to True to follow HTTP
+        redirects. Every redirect target is validated against the egress
+        policy like the initial URL.
     :param proxies: (optional) Dictionary mapping protocol to the URL of
         the proxy.
     :param verify: (optional) if ``True``, the SSL cert will be verified.
@@ -212,12 +212,6 @@ class HTTPAction(actions.Action):
         self.verify = verify
 
     def run(self, context):
-        # SSRF egress policy: reject non-http(s) schemes and hosts that
-        # resolve to blocked addresses (loopback / link-local incl. the
-        # cloud metadata service, plus operator-configured CIDRs) before
-        # issuing the request.
-        egress.validate_url(self.url)
-
         # Redact credentials so they never reach the logs: 'auth' holds an
         # HTTP Basic/Digest password or a bearer token, 'cookies' hold
         # session secrets, and 'params' may carry tokens/API keys.
@@ -262,20 +256,27 @@ class HTTPAction(actions.Action):
             if timeout is None:
                 timeout = CONF.action_std_http.default_timeout
 
-            resp = requests.request(
-                self.method,
-                self.url,
-                params=self.params,
-                data=self.body,
-                json=self.json,
-                headers=self.headers,
-                cookies=self.cookies,
-                auth=self.auth,
-                timeout=timeout,
-                allow_redirects=self.allow_redirects,
-                proxies=self.proxies,
-                verify=action_verify
-            )
+            # The egress session enforces the SSRF policy (scheme, denied
+            # CIDRs, allowed hosts) on the URL and on every redirect hop,
+            # and pins each connection to the address it validated.
+            # See lp-2168429
+            with egress.session() as session:
+                resp = session.request(
+                    self.method,
+                    self.url,
+                    params=self.params,
+                    data=self.body,
+                    json=self.json,
+                    headers=self.headers,
+                    cookies=self.cookies,
+                    auth=self.auth,
+                    timeout=timeout,
+                    allow_redirects=self.allow_redirects,
+                    proxies=egress.pin_proxies(session, self.proxies),
+                    verify=action_verify
+                )
+        except exc.UrlNotAllowedException:
+            raise
         except Exception as e:
             LOG.exception(
                 "Failed to send HTTP request for action execution: %s",

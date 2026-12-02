@@ -60,7 +60,7 @@ def get_error_fake_response():
 
 
 class HTTPActionTest(base.BaseTest):
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_http_action(self, mocked_method):
         mocked_method.return_value = get_success_fake_response()
         mock_ctx = mock.Mock()
@@ -100,7 +100,7 @@ class HTTPActionTest(base.BaseTest):
             verify=None
         )
 
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_http_action_error_result(self, mocked_method):
         mocked_method.return_value = get_error_fake_response()
         mock_ctx = mock.Mock()
@@ -118,7 +118,7 @@ class HTTPActionTest(base.BaseTest):
         self.assertIsInstance(result, mistral_lib_actions.Result)
         self.assertEqual(401, result.error['status'])
 
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_http_action_with_auth(self, mocked_method):
         mocked_method.return_value = get_success_fake_response()
         mock_ctx = mock.Mock()
@@ -134,7 +134,7 @@ class HTTPActionTest(base.BaseTest):
         args, kwargs = mocked_method.call_args
         self.assertEqual(('user', 'password'), kwargs['auth'])
 
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_http_action_with_headers(self, mocked_method):
         mocked_method.return_value = get_success_fake_response()
         mock_ctx = mock.Mock()
@@ -158,7 +158,7 @@ class HTTPActionTest(base.BaseTest):
         args, kwargs = mocked_method.call_args
         self.assertEqual(safe_headers, kwargs['headers'])
 
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_http_action_empty_resp(self, mocked_method):
 
         def invoke(content):
@@ -175,7 +175,7 @@ class HTTPActionTest(base.BaseTest):
         invoke(None)
         invoke('')
 
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_http_action_none_encoding_not_empty_resp(self, mocked_method):
         action = std.HTTPAction(
             url=URL,
@@ -190,7 +190,7 @@ class HTTPActionTest(base.BaseTest):
 
         self.assertIsNone(result['encoding'])
 
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_http_action_hides_request_body_if_needed(self, mocked_method):
         self.override_config(
             'hide_request_body',
@@ -217,7 +217,7 @@ class HTTPActionTest(base.BaseTest):
         self.assertNotIn(sensitive_data, log)
         self.assertIn(msg, log)
 
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_http_action_hides_request_headers_if_needed(self, mocked_method):
         sensitive_header = 'Authorization'
         self.override_config(
@@ -246,7 +246,7 @@ class HTTPActionTest(base.BaseTest):
         self.assertNotIn(headers[sensitive_header], log)
         self.assertIn('headers={}', log)
 
-    @mock.patch.object(requests, 'request')
+    @mock.patch.object(requests.Session, 'request')
     def test_http_action_hides_response_body_if_needed(self, mocked_method):
         self.override_config(
             'hide_response_body',
