@@ -129,3 +129,27 @@ class ContextTest(base.EngineTestCase):
         self.assertEqual('target-token', restored.target_auth_token)
         self.assertEqual('victim-project', restored.target_project_id)
         self.assertEqual('target-user-name', restored.target_user_name)
+
+    def test_action_context_drops_local_trust_for_target(self):
+        ctx = context.MistralContext.from_environ(
+            self._target_headers(), self._keystone_env()
+        )
+        ctx.trust_id = 'local-trust'
+        ctx.is_trust_scoped = True
+        self._use_ctx(ctx)
+
+        security = context.create_action_context({}).security
+
+        self.assertFalse(security.is_trust_scoped)
+        self.assertIsNone(security.trust_id)
+
+    def test_action_context_keeps_local_trust(self):
+        ctx = context.MistralContext.from_environ({}, self._keystone_env())
+        ctx.trust_id = 'local-trust'
+        ctx.is_trust_scoped = True
+        self._use_ctx(ctx)
+
+        security = context.create_action_context({}).security
+
+        self.assertTrue(security.is_trust_scoped)
+        self.assertEqual('local-trust', security.trust_id)
