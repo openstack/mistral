@@ -329,11 +329,16 @@ def create_action_context(execution_ctx):
         # No header carries the target project name.
         project_name = None
         user_name = context.target_user_name
+        # The execution trust belongs to the local cloud.
+        is_trust_scoped = False
+        trust_id = None
     else:
         auth_token = context.auth_token
         project_id = context.project_id
         project_name = context.project_name
         user_name = context.user_name
+        is_trust_scoped = context.is_trust_scoped
+        trust_id = context.trust_id
 
     security_ctx = lib_ctx.SecurityContext(
         auth_cacert=context.auth_cacert,
@@ -342,14 +347,14 @@ def create_action_context(execution_ctx):
         expires_at=context.expires_at,
         insecure=context.insecure,
         is_target=context.is_target,
-        is_trust_scoped=context.is_trust_scoped,
+        is_trust_scoped=is_trust_scoped,
         project_id=project_id,
         project_name=project_name,
         user_name=user_name,
         redelivered=context.redelivered,
         region_name=context.region_name,
         service_catalog=context.service_catalog,
-        trust_id=context.trust_id,
+        trust_id=trust_id,
     )
 
     ex_ctx = lib_ctx.ExecutionContext(**execution_ctx)
