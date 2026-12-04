@@ -1,0 +1,7 @@
+---
+upgrade:
+  - |
+    CloudFlow is no longer the recommended UI for Mistral. Use `Tramontane
+    <https://github.com/arnaudmorin/tramontane>`_ instead: a standalone web
+    UI with a visual workflow designer and tools to debug and analyse
+    workflow executions.

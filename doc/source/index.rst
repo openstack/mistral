@@ -61,12 +61,13 @@ For Developers
 * :doc:`contributor/index`: If you want to contribute to the project or
   write Mistral extensions, please start here.
 
-Workflow Visualization (CloudFlow)
-==================================
+Web UI (Tramontane)
+===================
 
-* `CloudFlow <https://github.com/arnaudmorin/CloudFlow>`_: If you're looking
-  for a nice workflow visualization tool then visit this web page. CloudFlow
-  provides a nice UI for debugging and analysing workflow executions.
+* `Tramontane <https://github.com/arnaudmorin/tramontane>`_: If you're looking
+  for a web UI for Mistral then visit this web page. Tramontane provides a
+  visual workflow designer and a UI for debugging and analysing workflow
+  executions.
 
 Main Chapters
 =============
