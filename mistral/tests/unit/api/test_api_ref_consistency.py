@@ -21,7 +21,8 @@ when the API changes. These tests do not *generate* the reference; they assert
 that it has not silently drifted from the code:
 
 * every WSME resource attribute is documented somewhere in the reference;
-* every top-level v2 controller is documented;
+* every top-level v2 controller, and every controller served at the root
+  of the API, is documented;
 * ``parameters.yaml`` has no dangling references and no unused entries.
 
 When you intentionally add/rename a field or endpoint, update the api-ref in
@@ -36,6 +37,7 @@ import re
 from oslotest import base
 
 from mistral.api.controllers import resource as resource_base
+from mistral.api.controllers import root as api_root
 from mistral.api.controllers.v2 import resources
 from mistral.api.controllers.v2 import root as v2_root
 
@@ -221,6 +223,31 @@ class APIRefConsistencyTest(base.BaseTestCase):
             'These top-level v2 endpoints have no `.. rest_method:: ... '
             '%s ...` entry in api-ref. Add an .inc section for them.'
             % sorted(missing),
+        )
+
+    def test_every_root_controller_is_documented(self):
+        # Endpoints served at the root of the API, next to /v2.
+        inc_text = _read_inc_text()
+
+        missing = []
+
+        for attr in vars(api_root.RootController):
+            if attr.startswith('_') or attr == 'v2':
+                continue
+
+            if callable(vars(api_root.RootController)[attr]):
+                continue
+
+            if not re.search(
+                r'rest_method:: [A-Z]+ /%s\b' % re.escape(attr), inc_text
+            ):
+                missing.append('/%s' % attr)
+
+        self.assertEqual(
+            [],
+            sorted(missing),
+            'These root endpoints have no `.. rest_method:: ... /<name>` '
+            'entry in api-ref. Add a section for them in root.inc.',
         )
 
     def test_parameters_yaml_has_no_dangling_references(self):

@@ -1913,6 +1913,21 @@ executions:
   required: true
   type: array
 
+maintenance_status:
+  description: |
+    The maintenance status of the cluster: ``RUNNING``, ``PAUSING`` (running
+    executions are being paused) or ``PAUSED``.
+  in: body
+  required: true
+  type: string
+
+maintenance_status_update:
+  description: |
+    The new maintenance status: ``PAUSED`` or ``RUNNING``.
+  in: body
+  required: true
+  type: string
+
 member_created_at:
   description: |
     The date and time when the member was created.
@@ -2177,6 +2192,35 @@ validation_valid:
   in: body
   required: true
   type: boolean
+
+version_id:
+  description: |
+    The identifier of the API version, for example ``v2.0``.
+  in: body
+  required: true
+  type: string
+
+version_links:
+  description: |
+    Links to the API version, each with ``href``, ``target`` and ``rel``.
+  in: body
+  required: true
+  type: array
+
+version_status:
+  description: |
+    The status of the API version: ``CURRENT``, ``SUPPORTED`` or
+    ``DEPRECATED``.
+  in: body
+  required: true
+  type: string
+
+versions:
+  description: |
+    The list of API versions.
+  in: body
+  required: true
+  type: array
 
 workbook_created_at:
   description: |
