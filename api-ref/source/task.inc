@@ -197,3 +197,164 @@ Response
 .. rest_parameters:: parameters.yaml
 
   - executions: executions
+
+List Action Executions of a Task
+================================
+
+.. rest_method:: GET /v2/tasks/{task_id}/action_executions
+
+Lists the action executions of a task execution. It accepts the same
+filters as ``GET /v2/action_executions``, the task execution being given
+in the path.
+
+Normal response codes: 200
+
+Error response codes: unauthorized(401), forbidden(403), itemNotFound(404)
+
+Request
+-------
+
+.. rest_parameters:: parameters.yaml
+
+  - task_id: task_id
+  - marker: marker
+  - limit: limit
+  - sort_keys: sort_keys
+  - sort_dirs: sort_dirs
+  - fields: fields
+  - name: action_execution_filter_name
+  - workflow_name: action_execution_filter_workflow_name
+  - state: action_execution_filter_state
+  - state_info: action_execution_filter_state_info
+  - accepted: action_execution_filter_accepted
+  - description: action_execution_filter_description
+  - tags: action_execution_filter_tags
+  - created_at: action_execution_filter_created_at
+  - updated_at: action_execution_filter_updated_at
+  - include_output: action_execution_include_output
+
+Response
+--------
+
+.. rest_parameters:: parameters.yaml
+
+  - action_executions: action_executions
+  - id: action_execution_id
+  - name: action_execution_name
+  - workflow_name: action_execution_workflow_name
+  - workflow_namespace: action_execution_workflow_namespace
+  - task_name: action_execution_task_name
+  - task_execution_id: action_execution_task_execution_id
+  - state: action_execution_state
+  - state_info: action_execution_state_info
+  - tags: action_execution_tags
+  - description: action_execution_description
+  - project_id: action_execution_project_id
+  - accepted: action_execution_accepted
+  - input: action_execution_input
+  - output: action_execution_output
+  - created_at: action_execution_created_at
+  - updated_at: action_execution_updated_at
+
+Show Action Execution of a Task
+===============================
+
+.. rest_method:: GET /v2/tasks/{task_id}/action_executions/{action_execution_id}
+
+Shows details for an action execution of a task execution.
+
+Normal response codes: 200
+
+Error response codes: unauthorized(401), forbidden(403), itemNotFound(404)
+
+Request
+-------
+
+.. rest_parameters:: parameters.yaml
+
+  - task_id: task_id
+  - action_execution_id: action_execution_id_path
+  - fields: fields
+
+Response
+--------
+
+.. rest_parameters:: parameters.yaml
+
+  - id: action_execution_id
+  - name: action_execution_name
+  - workflow_name: action_execution_workflow_name
+  - workflow_namespace: action_execution_workflow_namespace
+  - task_name: action_execution_task_name
+  - task_execution_id: action_execution_task_execution_id
+  - state: action_execution_state
+  - state_info: action_execution_state_info
+  - tags: action_execution_tags
+  - description: action_execution_description
+  - project_id: action_execution_project_id
+  - accepted: action_execution_accepted
+  - input: action_execution_input
+  - output: action_execution_output
+  - created_at: action_execution_created_at
+  - updated_at: action_execution_updated_at
+
+List Workflow Executions of a Task
+==================================
+
+.. rest_method:: GET /v2/tasks/{task_id}/workflow_executions
+
+Lists the workflow executions (sub-workflows) started by a task
+execution. It accepts the filters of ``GET /v2/executions`` that apply
+to them, the task execution being given in the path. Unlike
+``GET /v2/tasks/{task_id}/executions``, it does not walk the whole
+execution tree.
+
+Normal response codes: 200
+
+Error response codes: unauthorized(401), forbidden(403), itemNotFound(404)
+
+Request
+-------
+
+.. rest_parameters:: parameters.yaml
+
+  - task_id: task_id
+  - marker: marker
+  - limit: limit
+  - sort_keys: sort_keys
+  - sort_dirs: sort_dirs
+  - fields: fields
+  - workflow_name: execution_filter_workflow_name
+  - workflow_id: execution_filter_workflow_id
+  - description: execution_filter_description
+  - tags: execution_filter_tags
+  - params: execution_filter_params
+  - state: execution_filter_state
+  - state_info: execution_filter_state_info
+  - input: execution_filter_input
+  - output: execution_filter_output
+  - created_at: execution_filter_created_at
+  - updated_at: execution_filter_updated_at
+
+Response
+--------
+
+.. rest_parameters:: parameters.yaml
+
+  - executions: executions
+  - id: execution_id_body
+  - workflow_id: execution_workflow_id
+  - workflow_name: execution_workflow_name
+  - workflow_namespace: execution_workflow_namespace
+  - description: execution_description
+  - tags: execution_tags
+  - params: execution_params
+  - task_execution_id: execution_task_execution_id
+  - root_execution_id: execution_root_execution_id
+  - state: execution_state
+  - state_info: execution_state_info
+  - input: execution_input
+  - output: execution_output
+  - created_at: execution_created_at
+  - updated_at: execution_updated_at
+  - project_id: execution_project_id
