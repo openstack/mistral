@@ -3,10 +3,11 @@ Mistral Client Commands Guide
 =============================
 
 The Mistral CLI is available through the OpenStack client (``openstack``),
-which is the preferred command-line interface. The standalone ``mistral``
-command is still shipped with python-mistralclient, but its use is
-transitional: prefer ``openstack`` unless you need a feature it does not
-support yet (see :doc:`advanced`).
+which is the preferred command-line interface for Mistral deployed in an
+OpenStack cloud. For Mistral deployed without Keystone, python-mistralclient
+provides ``mistral-standalone``, which offers the same commands (see
+:doc:`advanced`). The ``mistral`` command is deprecated: use ``openstack``
+or ``mistral-standalone`` instead.
 
 Installation
 ------------
@@ -66,13 +67,15 @@ Then detailed help output can be requested for an individual command.
       workflow_input        Workflow input
       params                Workflow additional parameters
 
-Standalone Mistral Client (transitional)
-----------------------------------------
+Deprecated ``mistral`` Command
+------------------------------
 
-The standalone ``mistral`` command exposes the same commands with a
+The deprecated ``mistral`` command exposes the same commands with a
 hyphenated syntax (for example ``mistral execution-create`` instead of
-``openstack workflow execution create``). The ``mistral help`` command lists
-them.
+``openstack workflow execution create``). Use ``openstack``, or
+``mistral-standalone`` for Mistral deployed without Keystone, instead. The
+command names differ, run ``openstack help`` or ``mistral-standalone help``
+to list them. The ``mistral help`` command lists the deprecated ones.
 
 .. code-block:: console
 

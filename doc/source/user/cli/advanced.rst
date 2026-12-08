@@ -2,94 +2,75 @@
 Mistral Client Advanced Usage
 =============================
 
-.. note::
-    The OpenStack client (``openstack``) is the preferred command-line
-    interface for Mistral, see :doc:`index`. The features described on this
-    page (Keycloak authentication, ``OS_MISTRAL_URL``,
-    ``MISTRALCLIENT_INSECURE`` and the ``OS_TARGET_*`` parameters) are only
-    available in the standalone ``mistral`` command for now, so the examples
-    below use it. This usage is transitional until the OpenStack client
-    plugin supports them.
+The OpenStack client (``openstack``) is the command-line interface for
+Mistral deployed in an OpenStack cloud, see :doc:`index`. It authenticates
+against Keystone with the usual ``OS_*`` variables or ``clouds.yaml``.
 
-Configure Authentication Against Keystone
------------------------------------------
-
-If Keystone is used for authentication in Mistral, then the environment should
-have auth variables:
+Mistral can also be deployed without Keystone. For that case,
+python-mistralclient provides the ``mistral-standalone`` command. It offers
+the same commands as the OpenStack client, with the same names:
 
 .. code-block:: console
 
-    $ export OS_AUTH_URL=http://<Keystone_host>:5000/v3
-    $ export OS_TENANT_NAME=tenant
-    $ export OS_USERNAME=user
-    $ export OS_PASSWORD=secret
-    $ export OS_MISTRAL_URL=http://<Mistral host>:8989/v2
-      ( optional, by default URL=http://localhost:8989/v2)
+    $ mistral-standalone --url http://<Mistral host>:8989/v2 workflow list
+    $ mistral-standalone help workflow execution create
 
-and in the case when you are authenticating against keystone over https:
+The Mistral API URL is given with ``--url`` or ``MISTRAL_URL`` and defaults to
+``http://localhost:8989/v2``. Run ``mistral-standalone --help`` for the full
+list of options.
 
-.. code-block:: console
+Authentication Without Keystone
+-------------------------------
 
-    $ export OS_CACERT=<path_to_ca_cert>
+``--auth-type`` (or ``MISTRAL_AUTH_TYPE``) selects how ``mistral-standalone``
+authenticates:
 
-.. note::
-    In client, we can use both Keystone auth versions - v2.0 and v3.
-    But server supports only v3.
+``none`` (default)
+    No authentication, for a Mistral server with ``auth_enable = False``.
 
-You can see the list of available commands by typing:
+``token``
+    Send a token obtained elsewhere as ``X-Auth-Token``:
 
-.. code-block:: console
+    .. code-block:: console
 
-    $ mistral --help
+        $ export MISTRAL_AUTH_TYPE=token
+        $ export MISTRAL_AUTH_TOKEN=<token>
 
-To make sure Mistral client works, type:
+``keycloak-oidc``
+    Get a token from a Keycloak server with OpenID Connect, see below.
 
-.. code-block:: console
-
-    $ mistral workbook-list
+To skip the TLS certificate check of the Mistral API, use ``--insecure`` (or
+``MISTRAL_INSECURE=true``). To give a CA bundle, use ``--cacert`` (or
+``MISTRAL_CACERT``).
 
 Configure Authentication Against Keycloak
 -----------------------------------------
 
-Mistral also supports authentication against Keycloak server via OpenID Connect
-protocol.
-In order to use it on the client side the environment should look as follows:
+Mistral supports authentication against a Keycloak server via the OpenID
+Connect protocol (see :doc:`/admin/configuration/config-guide` for the server
+side).
+On the client side the environment should look as follows:
 
 .. code-block:: console
 
+    $ export MISTRAL_URL=http://<Mistral host>:8989/v2
     $ export MISTRAL_AUTH_TYPE=keycloak-oidc
-    $ export OS_AUTH_URL=https://<Keycloak-server-host>:<Keycloak-server-port>/auth
-    $ export OS_TENANT_NAME=my_keycloak_realm
-    $ export OS_USERNAME=admin
-    $ export OS_PASSWORD=secret
+    $ export KEYCLOAK_URL=https://<Keycloak-server-host>:<Keycloak-server-port>/auth
+    $ export KEYCLOAK_REALM=my_keycloak_realm
     $ export OPENID_CLIENT_ID=my_keycloak_client
     $ export OPENID_CLIENT_SECRET=my_keycloak_client_secret
-    $ export OS_MISTRAL_URL=http://<Mistral host>:8989/v2
-     (optional, by default URL=http://localhost:8989/v2)
+    $ export MISTRAL_USERNAME=admin
+    $ export MISTRAL_PASSWORD=secret
+    $ mistral-standalone workflow list
 
-.. note:: Variables OS_TENANT_NAME, OS_USERNAME, OS_PASSWORD are used for
-    both Keystone and Keycloak authentication. OS_TENANT_NAME in case of
-    Keycloak needs to correspond a Keycloak realm. Unlike Keystone, Keycloak
-    requires to register a client that access some resources (Mistral server in
-    our case) protected by Keycloak in advance. For this reason,
-    OPENID_CLIENT_ID and OPENID_CLIENT_SECRET variables should be assigned
-    with correct values as registered in Keycloak.
+.. note:: Unlike Keystone, Keycloak requires registering, in advance, a
+    client that accesses resources (Mistral server in our case) protected by
+    Keycloak. For this reason, ``OPENID_CLIENT_ID`` and
+    ``OPENID_CLIENT_SECRET`` should be assigned with the values registered
+    in Keycloak.
 
-Similar to Keystone OS_CACERT variable can also be added to provide a
-certification for SSL/TLS
-verification:
-
-.. code-block:: console
-
-    $ export OS_CACERT=<path_to_ca_cert>
-
-In order to disable SSL/TLS certificate verification MISTRALCLIENT_INSECURE
-variable needs to be set
-to True:
-
-.. code-block:: console
-
-    $ export MISTRALCLIENT_INSECURE=True
+The ``--insecure`` and ``--cacert`` options described above also apply to
+the requests to the Keycloak server.
 
 Targeting Non-preconfigured Clouds
 ----------------------------------
@@ -99,19 +80,9 @@ different from the one defined in the `mistral.conf` file in the
 `keystone_authtoken` section. (More detail in the
 :doc:`/admin/configuration/index`).
 
-For example, if the mistral server is configured to authenticate with the
-`http://keystone1.example.com` cloud and the user wants to execute the
-workflow on the `http://keystone2.example.com` cloud.
-
-The mistral.conf will look like:
-
-.. code-block:: console
-
-    [keystone_authtoken]
-    www_authenticate_uri = http://keystone1.example.com:5000/v3
-    ...
-
-The client side parameters will be:
+The target cloud is given with the ``--os-target-*`` options (or the
+``OS_TARGET_*`` variables). The OpenStack client and ``mistral-standalone``
+have the same ones:
 
 .. code-block:: console
 
@@ -120,16 +91,19 @@ The client side parameters will be:
     ...
     $ export OS_TARGET_AUTH_URL=http://keystone2.example.com:5000/v3
     $ export OS_TARGET_USERNAME=cloud_user
-    ...
+    $ export OS_TARGET_PASSWORD=secret
+    $ export OS_TARGET_PROJECT_NAME=cloud_project
+    $ export OS_TARGET_USER_DOMAIN_NAME=Default
+    $ export OS_TARGET_PROJECT_DOMAIN_NAME=Default
+    $ openstack action execution run heat.stacks_list
 
-.. note::
-    Every `OS_*` parameter has an `OS_TARGET_*` correspondent. For more
-    detail, check out `mistral --help`
+The ``OS_*`` parameters authenticate you to Mistral through its Keystone, as
+usual, while the ``OS_TARGET_*`` parameters define the user that executes the
+OpenStack actions of the workflow on the external cloud,
+keystone2.example.com.
 
-The `OS_*` parameters are used to authenticate and authorize the user with
-Mistral, that is, to check if the user is allowed to utilize the Mistral
-service. Whereas the `OS_TARGET_*` parameters are used to define the user that
-executes the workflow on the external cloud, keystone2.example.com.
+For a Mistral deployed without Keystone, use ``mistral-standalone`` with the
+same ``OS_TARGET_*`` parameters, see the special case below.
 
 Ownership of and access to Mistral resources (workflows, executions,
 environments, ...) always follow the `OS_*` identity. The `OS_TARGET_*`
@@ -165,14 +139,14 @@ With this setup, the following call will return the heat stack list:
 
 .. code-block:: console
 
-    $ mistral \
+    $ mistral-standalone \
+        --url=http://<Mistral host>:8989/v2 \
         --os-target-auth-url=http://keystone2.example.com:5000/v3 \
         --os-target-username=testuser \
-        --os-target-tenant=testtenant \
+        --os-target-project-name=testproject \
         --os-target-password="MistralRuleZ" \
-        run-action heat.stacks_list
+        action execution run heat.stacks_list
 
-This setup is particularly useful when Mistral is used in standalone mode, when
-the Mistral service is not part of the OpenStack cloud and runs separately.
-
-Note that only the OS-TARGET-* parameters enable this operation.
+This setup is useful when the Mistral service is not part of the OpenStack
+cloud and runs separately. Only the ``OS_TARGET_*`` parameters enable this
+operation.
