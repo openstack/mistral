@@ -5,7 +5,7 @@ Basic verification
 
 .. code-block:: console
 
-   $ mistral run-action std.echo '{"output": "Hello world"}'
+   $ openstack action execution run std.echo '{"output": "Hello world"}'
 
 Should give you something like:
 
@@ -42,24 +42,24 @@ A step further - your first workflow
 
 .. code-block:: console
 
-    $ mistral workflow-create /tmp/test.wf.yaml
+    $ openstack workflow create /tmp/test.wf.yaml
 
 #. Create an execution based on the workflow:
 
 .. code-block:: console
 
-    $ mistral execution-create test_wf
+    $ openstack workflow execution create test_wf
 
 #. Run the execution until its returning state is 'SUCCESS':
 
 .. code-block:: console
 
-    $ mistral execution-list
+    $ openstack workflow execution list
 
 #. You can grab the output of the execution using:
 
 .. code-block:: console
 
-    $ mistral execution-get-output <execution_id>
+    $ openstack workflow execution output show <execution_id>
 
 After performing the above steps, the Mistral service is ready for use.

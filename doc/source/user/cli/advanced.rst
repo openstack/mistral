@@ -2,6 +2,15 @@
 Mistral Client Advanced Usage
 =============================
 
+.. note::
+    The OpenStack client (``openstack``) is the preferred command-line
+    interface for Mistral, see :doc:`index`. The features described on this
+    page (Keycloak authentication, ``OS_MISTRAL_URL``,
+    ``MISTRALCLIENT_INSECURE`` and the ``OS_TARGET_*`` parameters) are only
+    available in the standalone ``mistral`` command for now, so the examples
+    below use it. This usage is transitional until the OpenStack client
+    plugin supports them.
+
 Configure Authentication Against Keystone
 -----------------------------------------
 

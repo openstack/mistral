@@ -133,7 +133,7 @@ Using CLI:
 
  .. code-block:: console
 
-  $ mistral action-execution-update <id> --state SUCCESS --output '{"sum": 3}'
+  $ openstack action execution update <id> --state SUCCESS --output '{"sum": 3}'
 
 This command will update "state" and "output" of action execution object with
 corresponding id. That way Mistral will know what the result of this action
