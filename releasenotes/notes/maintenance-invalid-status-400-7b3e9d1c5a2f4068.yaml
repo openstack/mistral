@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    ``PUT /maintenance`` with an unknown status, or with ``PAUSING`` which is
+    only an intermediate status, now returns ``400 Bad Request`` instead of
+    ``500 Internal Server Error``.

@@ -70,3 +70,16 @@ class TestMaintenanceController(base.APITest):
         self.assertEqual(403, resp.status_int)
         # The maintenance state must not have been touched.
         self.assertFalse(mock_change.called)
+
+    @mock.patch('mistral.context.MistralContext.from_environ')
+    def test_put_invalid_status(self, mock_context):
+        mock_context.return_value = unit_base.get_context(admin=True)
+
+        # PAUSING is only an intermediate status and can not be set, and
+        # unknown statuses are refused: both are client errors.
+        for status in ('PAUSING', 'UNKNOWN'):
+            resp = self.app.put_json(
+                '/maintenance', {'status': status}, expect_errors=True
+            )
+
+            self.assertEqual(400, resp.status_int)

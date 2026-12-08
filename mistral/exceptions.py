@@ -205,4 +205,4 @@ class InvalidStateTransitionException(MistralException):
 
 
 class MaintenanceException(MistralException):
-    http_code = 500
+    http_code = 400
