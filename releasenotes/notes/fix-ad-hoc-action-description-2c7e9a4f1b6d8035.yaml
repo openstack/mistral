@@ -1,0 +1,8 @@
+---
+fixes:
+  - |
+    The description given when running an action through the API
+    (``POST /v2/action_executions``) was lost when the action was scheduled
+    on an executor, that is when the result is saved without ``run_sync`` or
+    when the action is asynchronous. It is now stored on the action
+    execution.

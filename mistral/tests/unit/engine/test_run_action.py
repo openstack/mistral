@@ -214,6 +214,48 @@ class RunActionEngineTest(base.EngineTestCase):
             self.assertEqual(states.SUCCESS, action_ex.state)
             self.assertEqual({'result': 'Hello!'}, action_ex.output)
 
+    def test_run_action_save_result_with_description(self):
+        action_ex = self.engine.start_action(
+            'std.echo',
+            {'output': 'Hello!'},
+            description='my action',
+            save_result=True,
+        )
+
+        self.assertEqual('my action', action_ex.description)
+
+        self.await_action_success(action_ex.id)
+
+        with db_api.transaction():
+            action_ex = db_api.get_action_execution(action_ex.id)
+
+            self.assertEqual('my action', action_ex.description)
+
+    def test_run_action_async_with_description(self):
+        action_ex = self.engine.start_action(
+            'std.async_noop', {}, description='my async action'
+        )
+
+        self.await_action_state(action_ex.id, states.RUNNING)
+
+        action_ex = db_api.get_action_execution(action_ex.id)
+
+        self.assertEqual('my async action', action_ex.description)
+
+    def test_run_action_save_result_and_run_sync_with_description(self):
+        action_ex = self.engine.start_action(
+            'std.echo',
+            {'output': 'Hello!'},
+            description='my sync action',
+            save_result=True,
+            run_sync=True,
+        )
+
+        with db_api.transaction():
+            action_ex = db_api.get_action_execution(action_ex.id)
+
+            self.assertEqual('my sync action', action_ex.description)
+
     def test_run_action_save_result_and_run_sync(self):
         # Start action.
         action_ex = self.engine.start_action(

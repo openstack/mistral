@@ -142,7 +142,9 @@ class DefaultEngine(base.Engine):
                 )
 
             if not sync and (save or not is_action_sync):
-                engine_action.schedule(action_input, target, timeout=timeout)
+                engine_action.schedule(
+                    action_input, target, desc=description, timeout=timeout
+                )
 
                 return engine_action.action_ex.get_clone()
 
