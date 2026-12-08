@@ -64,10 +64,6 @@ _IGNORED_RESOURCES = frozenset(
         # Base/utility classes, not concrete API resources.
         'Resource',
         'ResourceList',
-        # The /v2/services maintenance endpoint is an internal/operator API
-        # and is deliberately not part of the public reference.
-        'Service',
-        'Services',
     ]
 )
 

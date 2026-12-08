@@ -799,28 +799,6 @@ class Members(resource.ResourceList):
         return cls(members=[Member.sample()])
 
 
-class Service(resource.Resource):
-    """Service resource."""
-
-    name = wtypes.text
-
-    type = wtypes.text
-
-    @classmethod
-    def sample(cls):
-        return cls(name='host1_1234', type='executor_group')
-
-
-class Services(resource.Resource):
-    """A collection of Services."""
-
-    services = [Service]
-
-    @classmethod
-    def sample(cls):
-        return cls(services=[Service.sample()])
-
-
 class EventTrigger(resource.Resource):
     """EventTrigger resource."""
 

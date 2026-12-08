@@ -1,0 +1,7 @@
+---
+upgrade:
+  - |
+    The ``services:list`` policy rule is removed. It protected the
+    ``/v2/services`` API, which was removed together with the coordination
+    service and no longer exists. Policy files may still define the rule;
+    it is ignored.

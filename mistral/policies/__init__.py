@@ -25,7 +25,6 @@ from mistral.policies import event_trigger
 from mistral.policies import execution
 from mistral.policies import maintenance
 from mistral.policies import member
-from mistral.policies import service
 from mistral.policies import task
 from mistral.policies import workbook
 from mistral.policies import workflow
@@ -44,7 +43,6 @@ def list_rules():
         execution.list_rules(),
         maintenance.list_rules(),
         member.list_rules(),
-        service.list_rules(),
         task.list_rules(),
         workbook.list_rules(),
         workflow.list_rules(),
