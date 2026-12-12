@@ -40,13 +40,19 @@ class WebhookPublisher(base.NotificationPublisher):
                 headers=headers,
                 timeout=(3, 10),
                 allow_redirects=False,
+                stream=True,
             )
 
-        LOG.info(
-            "Webook request url=%s code=%s",
-            redact.redact_url(url),
-            resp.status_code,
-        )
+            LOG.info(
+                "Webook request url=%s code=%s",
+                redact.redact_url(url),
+                resp.status_code,
+            )
 
-        if resp.status_code not in [HTTPStatus.OK, HTTPStatus.CREATED]:
-            raise Exception(resp.text)
+            try:
+                if resp.status_code not in [HTTPStatus.OK, HTTPStatus.CREATED]:
+                    raise Exception(
+                        "Webhook returned HTTP %s" % resp.status_code
+                    )
+            finally:
+                resp.close()

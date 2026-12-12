@@ -13,6 +13,7 @@
 #    limitations under the License.
 
 import io
+import itertools
 import os
 import shutil
 import socket
@@ -27,6 +28,7 @@ from paramiko.ed25519key import Ed25519Key
 from paramiko.rsakey import RSAKey
 from paramiko.ssh_exception import SSHException
 
+from mistral.actions import std_actions as std
 from mistral import exceptions as exc
 from mistral.tests.unit import base
 from mistral.utils import egress
@@ -507,6 +509,155 @@ class SSHProxiedHostTest(base.BaseTest):
         self.assertRaises(
             exc.ActionException, ssh_utils._validate_host_literal, host
         )
+
+
+class FakeChannel(object):
+    def __init__(self, stdout=(), stderr=(), exited=True):
+        self.stdout = list(stdout)
+        self.stderr = list(stderr)
+        self.exited = exited
+
+    def recv_ready(self):
+        return bool(self.stdout)
+
+    def recv(self, size):
+        return self.stdout.pop(0)
+
+    def recv_stderr_ready(self):
+        return bool(self.stderr)
+
+    def recv_stderr(self, size):
+        return self.stderr.pop(0)
+
+    def exit_status_ready(self):
+        return self.exited
+
+    def exec_command(self, cmd):
+        pass
+
+    def recv_exit_status(self):
+        return 0
+
+
+class EndlessChannel(FakeChannel):
+    def recv_ready(self):
+        return True
+
+    def recv(self, size):
+        return b'x'
+
+
+class SSHOutputBoundsTest(base.BaseTest):
+    def test_read_output_reads_stdout_and_stderr(self):
+        chan = FakeChannel(stdout=[b'o1', b'o2'], stderr=[b'e1', b'e2'])
+
+        self.assertEqual(('o1o2', 'e1e2'), ssh_utils._read_output(chan))
+
+    def test_read_output_too_large(self):
+        self.override_config(
+            'max_output_size_bytes', 10, group='action_std_ssh'
+        )
+        chan = FakeChannel(stdout=[b'x' * 6], stderr=[b'x' * 6])
+
+        e = self.assertRaises(
+            exc.ActionException, ssh_utils._read_output, chan
+        )
+
+        self.assertIn('too large', str(e))
+
+    def test_read_output_size_check_disabled(self):
+        self.override_config(
+            'max_output_size_bytes', 0, group='action_std_ssh'
+        )
+        chan = FakeChannel(stdout=[b'x' * 6000000])
+
+        stdout, _ = ssh_utils._read_output(chan)
+
+        self.assertEqual(6000000, len(stdout))
+
+    @mock.patch.object(ssh_utils.time, 'monotonic')
+    def test_read_output_endless_stream_times_out(self, monotonic):
+        self.override_config(
+            'max_output_size_bytes', 0, group='action_std_ssh'
+        )
+        self.override_config('exec_timeout', 10, group='action_std_ssh')
+        monotonic.side_effect = itertools.count()
+
+        e = self.assertRaises(
+            exc.ActionException, ssh_utils._read_output, EndlessChannel()
+        )
+
+        self.assertIn('did not finish within 10 seconds', str(e))
+
+    @mock.patch.object(ssh_utils.select, 'select')
+    @mock.patch.object(ssh_utils.time, 'monotonic')
+    def test_read_output_silent_server_times_out(self, monotonic, select):
+        self.override_config('exec_timeout', 5, group='action_std_ssh')
+        monotonic.side_effect = itertools.count()
+        chan = FakeChannel(exited=False)
+
+        self.assertRaises(exc.ActionException, ssh_utils._read_output, chan)
+
+        self.assertTrue(select.called)
+
+        for call in select.call_args_list:
+            self.assertEqual([chan], call.args[0])
+            self.assertLessEqual(call.args[3], 1.0)
+
+    @mock.patch('paramiko.SSHClient')
+    def test_connect_uses_connect_timeout(self, mock_ssh_client):
+        ssh_utils._connect('host', 'user')
+
+        kwargs = mock_ssh_client.return_value.connect.call_args.kwargs
+        self.assertEqual(30, kwargs['timeout'])
+        self.assertEqual(30, kwargs['banner_timeout'])
+        self.assertEqual(30, kwargs['auth_timeout'])
+
+    @mock.patch('paramiko.SSHClient')
+    def test_connect_timeout_disabled(self, mock_ssh_client):
+        self.override_config('connect_timeout', 0, group='action_std_ssh')
+
+        ssh_utils._connect('host', 'user')
+
+        kwargs = mock_ssh_client.return_value.connect.call_args.kwargs
+        self.assertIsNone(kwargs['timeout'])
+
+    @mock.patch.object(egress, 'validate_host', return_value=['203.0.113.10'])
+    @mock.patch('paramiko.SSHClient')
+    def test_gateway_connect_uses_connect_timeout(self, mock_ssh_client, _):
+        transport = mock_ssh_client.return_value.get_transport.return_value
+        transport.open_session.return_value = FakeChannel(stdout=[b'ok'])
+
+        ssh_utils.execute_command_via_gateway(
+            'ls', 'target', 'user', None, 'gateway'
+        )
+
+        connect = mock_ssh_client.return_value.connect
+        self.assertEqual(2, connect.call_count)
+
+        for call in connect.call_args_list:
+            self.assertEqual(30, call.kwargs['timeout'])
+
+        for call in transport.open_session.call_args_list:
+            self.assertEqual(30, call.kwargs['timeout'])
+
+    @mock.patch.object(egress, 'validate_host', return_value=['203.0.113.10'])
+    @mock.patch('paramiko.SSHClient')
+    def test_ssh_action_reports_too_large_output(self, mock_ssh_client, _):
+        self.override_config(
+            'max_output_size_bytes', 10, group='action_std_ssh'
+        )
+        transport = mock_ssh_client.return_value.get_transport.return_value
+        transport.open_session.return_value = FakeChannel(stdout=[b'x' * 11])
+
+        e = self.assertRaises(
+            exc.ActionException,
+            std.SSHAction('ls', 'host', 'user').run,
+            None,
+        )
+
+        self.assertIn('too large', str(e))
+        mock_ssh_client.return_value.close.assert_called_once()
 
 
 def _answers(*ips):

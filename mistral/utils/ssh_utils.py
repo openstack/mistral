@@ -17,7 +17,9 @@ from os import path
 import io
 import ipaddress
 import re
+import select
 import shlex
+import time
 
 from oslo_config import cfg
 from oslo_log import log as logging
@@ -36,15 +38,51 @@ SSH_PORT = 22
 LOG = logging.getLogger(__name__)
 
 
-def _read_paramimko_stream(recv_func):
-    result = b''
-    buf = recv_func(1024)
+def _connect_timeouts():
+    timeout = cfg.CONF.action_std_ssh.connect_timeout or None
 
-    while buf != b'':
-        result += buf
-        buf = recv_func(1024)
+    return {
+        'timeout': timeout,
+        'banner_timeout': timeout,
+        'auth_timeout': timeout,
+    }
 
-    return result.decode('utf-8')
+
+def _read_output(chan):
+    max_size = cfg.CONF.action_std_ssh.max_output_size_bytes
+    timeout = cfg.CONF.action_std_ssh.exec_timeout
+    deadline = time.monotonic() + timeout if timeout else None
+
+    stdout = bytearray()
+    stderr = bytearray()
+
+    while True:
+        wait = 1.0
+
+        if deadline is not None:
+            wait = deadline - time.monotonic()
+
+            if wait <= 0:
+                raise exc.ActionException(
+                    "SSH command did not finish within %s seconds." % timeout
+                )
+
+        if chan.recv_ready():
+            stdout += chan.recv(65536)
+        elif chan.recv_stderr_ready():
+            stderr += chan.recv_stderr(65536)
+        elif chan.exit_status_ready():
+            break
+        else:
+            # The exit status alone does not wake select, hence the cap.
+            select.select([chan], [], [], min(wait, 1.0))
+
+        if max_size and len(stdout) + len(stderr) > max_size:
+            raise exc.ActionException(
+                "SSH command output is too large (limit=%s bytes)." % max_size
+            )
+
+    return stdout.decode('utf-8'), stderr.decode('utf-8')
 
 
 def _resolve_private_key_path(private_key_filename):
@@ -126,6 +164,7 @@ def _connect(host, username, password=None, pkey=None, proxy=None):
         sock=proxy,
         look_for_keys=False,
         allow_agent=False,
+        **_connect_timeouts(),
     )
 
     return ssh_client
@@ -149,12 +188,12 @@ def _cleanup(ssh_client):
 
 def _execute_command(ssh_client, cmd, get_stderr=False, raise_when_error=True):
     try:
-        chan = ssh_client.get_transport().open_session()
+        chan = ssh_client.get_transport().open_session(
+            timeout=cfg.CONF.action_std_ssh.connect_timeout or None
+        )
         chan.exec_command(cmd)
 
-        # TODO(nmakhotkin): that could hang if stderr buffer overflows
-        stdout = _read_paramimko_stream(chan.recv)
-        stderr = _read_paramimko_stream(chan.recv_stderr)
+        stdout, stderr = _read_output(chan)
 
         ret_code = chan.recv_exit_status()
 
@@ -231,6 +270,7 @@ def execute_command_via_gateway(
         sock=proxy,
         look_for_keys=False,
         allow_agent=False,
+        **_connect_timeouts(),
     )
 
     if proxy_command:
@@ -242,7 +282,9 @@ def execute_command_via_gateway(
             lambda a: _proxy_ssh_client.connect(a, **connect_kwargs),
         )
 
-    proxy = _proxy_ssh_client.get_transport().open_session()
+    proxy = _proxy_ssh_client.get_transport().open_session(
+        timeout=cfg.CONF.action_std_ssh.connect_timeout or None
+    )
     proxy.exec_command("nc {0} 22".format(shlex.quote(host)))
 
     ssh_client = _connect(

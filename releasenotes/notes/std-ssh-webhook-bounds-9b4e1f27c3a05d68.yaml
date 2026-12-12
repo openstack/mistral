@@ -1,0 +1,18 @@
+---
+security:
+  - |
+    ``std.ssh`` and ``std.ssh_proxied`` read the whole command output into
+    executor memory and had no connection or command timeout, so a remote
+    server could exhaust executor memory or hold an executor thread forever.
+    The new ``[action_std_ssh] connect_timeout`` (default 30 seconds),
+    ``exec_timeout`` (default 3600 seconds) and ``max_output_size_bytes``
+    (default 5 MiB) options bound them; 0 disables each limit. The webhook
+    notifier no longer reads the response body, and the error raised on
+    failure only carries the HTTP status, so the body does not reach the
+    logs.
+upgrade:
+  - |
+    ``std.ssh`` and ``std.ssh_proxied`` now fail when the command runs longer
+    than ``[action_std_ssh] exec_timeout`` or prints more than
+    ``max_output_size_bytes``. Raise or disable these options for
+    long-running or verbose commands.

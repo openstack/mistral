@@ -1051,6 +1051,40 @@ action_std_ssh_opts = [
             '[action_std_http] denied_cidrs.'
         ),
     ),
+    cfg.IntOpt(
+        'connect_timeout',
+        default=30,
+        min=0,
+        help=_(
+            'Timeout (seconds) of each std.ssh / std.ssh_proxied SSH '
+            'connection step (TCP connect, banner and authentication), '
+            'gateway included. 0 means paramiko defaults (no TCP connect '
+            'timeout, not recommended).'
+        ),
+    ),
+    cfg.IntOpt(
+        'exec_timeout',
+        default=3600,
+        min=0,
+        help=_(
+            'Maximum time (seconds) std.ssh / std.ssh_proxied wait for the '
+            'remote command to finish and its output to be read. The wait '
+            'holds an executor thread; a longer command makes the action '
+            'fail. 0 disables the limit.'
+        ),
+    ),
+    cfg.IntOpt(
+        'max_output_size_bytes',
+        default=5242880,
+        min=0,
+        help=_(
+            'Maximum size (bytes) of the stdout plus stderr output read '
+            'from a std.ssh / std.ssh_proxied command. A larger output '
+            'makes the action fail, so a remote server cannot exhaust '
+            'executor memory. Defaults to 5 MiB, like [action_std_http] '
+            'max_response_size_bytes. 0 disables the check.'
+        ),
+    ),
 ]
 
 action_std_sleep_opts = [
