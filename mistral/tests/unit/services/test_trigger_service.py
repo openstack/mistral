@@ -371,6 +371,67 @@ class TriggerServiceV2Test(base.DbTestCase):
         mock_client.assert_not_called()
 
     @mock.patch.object(rpc, 'get_event_engine_client')
+    def test_event_trigger_create_invalid_exchange_topic(self, mock_client):
+        for exchange, topic in [
+            ('open stack', 'notification'),
+            ('openstack', 'notif#cation'),
+            ('', 'notification'),
+            ('openstack', None),
+            ('amq.*', 'notification'),
+            ('nova:x', 'notification'),
+            ('nova', 'x:notification'),
+        ]:
+            self.assertRaises(
+                exc.EventTriggerException,
+                t_s.create_event_trigger,
+                'trigger',
+                exchange,
+                topic,
+                'compute.instance.create.end',
+                self.wf.id,
+            )
+
+        mock_client.assert_not_called()
+
+    @mock.patch.object(rpc, 'get_event_engine_client')
+    def test_event_trigger_create_allowed_targets(self, mock_client):
+        self.override_config(
+            'allowed_targets',
+            ['nova:notifications', 'openstack:notification'],
+            'event_engine',
+        )
+
+        trig = t_s.create_event_trigger(
+            'trigger',
+            'nova',
+            'notifications',
+            'compute.instance.create.end',
+            self.wf.id,
+        )
+
+        self.assertEqual('nova', trig.exchange)
+        self.assertEqual('notifications', trig.topic)
+
+        for exchange, topic in [
+            ('nova', 'notification'),
+            ('glance', 'notifications'),
+            ('openstack', 'notifications'),
+        ]:
+            self.assertRaises(
+                exc.EventTriggerException,
+                t_s.create_event_trigger,
+                'trigger-denied',
+                exchange,
+                topic,
+                'compute.instance.create.end',
+                self.wf.id,
+            )
+
+        self.assertEqual(
+            1, mock_client.return_value.create_event_trigger.call_count
+        )
+
+    @mock.patch.object(rpc, 'get_event_engine_client')
     def test_event_trigger_update_invalid_event(self, mock_client):
         trig = t_s.create_event_trigger(
             'trigger',

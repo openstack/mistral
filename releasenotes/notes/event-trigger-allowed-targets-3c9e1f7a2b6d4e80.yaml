@@ -1,0 +1,17 @@
+---
+security:
+  - |
+    Event trigger ``exchange`` and ``topic`` are now validated: only letters,
+    digits and ``_.-`` are accepted. A new
+    ``[event_engine] allowed_targets`` option takes an optional list of
+    ``exchange:topic`` pairs; when set, event triggers can only be created on
+    these pairs, so tenants can no longer make the event engine listen on
+    arbitrary exchanges and topics. It is empty by default (any pair
+    allowed), so operators running the event engine are advised to set it.
+upgrade:
+  - |
+    Creating an event trigger whose ``exchange`` or ``topic`` contains ``:``
+    is now rejected. When ``[event_engine] allowed_targets`` is set, the
+    event engine skips existing event triggers on other pairs at startup and
+    logs a warning for each. The option is read by both the API and the
+    event engine: set it in the configuration of both and restart both.

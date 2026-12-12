@@ -114,6 +114,74 @@ class EventEngineTest(base.DbTestCase):
 
     @mock.patch('mistral.messaging.start_listener')
     @mock.patch.object(rpc, 'get_engine_client', mock.Mock())
+    def test_event_engine_start_skips_not_allowed_target(self, mock_start):
+        self.override_config(
+            'allowed_targets', ['nova:notifications'], 'event_engine'
+        )
+
+        db_api.create_event_trigger(EVENT_TRIGGER)
+
+        allowed = db_api.create_event_trigger(
+            dict(
+                EVENT_TRIGGER,
+                name='allowed',
+                exchange='nova',
+                topic='notifications',
+            )
+        )
+
+        e_engine = evt_eng.DefaultEventEngine()
+        e_engine.start()
+        self.addCleanup(e_engine.stop)
+
+        self.assertEqual(
+            [allowed.id],
+            [t['id'] for t in e_engine.event_triggers_map[EVENT_TYPE]],
+        )
+        self.assertEqual(
+            [('nova', 'notifications')],
+            list(e_engine.exchange_topic_listener_map),
+        )
+        self.assertEqual(1, mock_start.call_count)
+
+    @mock.patch('mistral.messaging.start_listener')
+    @mock.patch.object(rpc, 'get_engine_client', mock.Mock())
+    def test_event_engine_ignores_not_allowed_target(self, mock_start):
+        allowed = dict(
+            EVENT_TRIGGER,
+            name='allowed',
+            exchange='nova',
+            topic='notifications',
+        )
+
+        db_api.create_event_trigger(allowed)
+
+        skipped = db_api.create_event_trigger(EVENT_TRIGGER).to_dict()
+
+        self.override_config(
+            'allowed_targets', ['nova:notifications'], 'event_engine'
+        )
+
+        e_engine = evt_eng.DefaultEventEngine()
+        e_engine.start()
+        self.addCleanup(e_engine.stop)
+
+        self.assertEqual(1, mock_start.call_count)
+
+        e_engine.update_event_trigger(skipped)
+        e_engine.delete_event_trigger(skipped, [])
+        e_engine.delete_event_trigger(skipped, [EVENT_TYPE])
+        e_engine.create_event_trigger(skipped, [EVENT_TYPE])
+
+        self.assertEqual(1, mock_start.call_count)
+        self.assertEqual(1, len(e_engine.event_triggers_map[EVENT_TYPE]))
+        self.assertEqual(
+            [('nova', 'notifications')],
+            list(e_engine.exchange_topic_listener_map),
+        )
+
+    @mock.patch('mistral.messaging.start_listener')
+    @mock.patch.object(rpc, 'get_engine_client', mock.Mock())
     def test_event_engine_start_with_regex_event(self, mock_start):
         t = copy.deepcopy(EVENT_TRIGGER)
         t['event'] = '('

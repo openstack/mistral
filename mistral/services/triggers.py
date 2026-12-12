@@ -16,6 +16,7 @@ import croniter
 import datetime
 import re
 
+from oslo_config import cfg
 from oslo_log import log as logging
 from oslo_utils import timeutils
 
@@ -30,7 +31,10 @@ from mistral.services import workflows as wf_service
 
 LOG = logging.getLogger(__name__)
 
+CONF = cfg.CONF
+
 _EVENT_RE = re.compile(r'[A-Za-z0-9_.:-]+')
+_TARGET_RE = re.compile(r'[A-Za-z0-9_.-]+')
 
 
 def get_next_execution_time(pattern, start_time):
@@ -163,11 +167,31 @@ def delete_cron_trigger(identifier, trust_id=None, delete_trust=True):
     return modified_count
 
 
-def _validate_event(event):
-    if not isinstance(event, str) or not _EVENT_RE.fullmatch(event):
+def _validate_name(kind, value, regex, chars):
+    if not isinstance(value, str) or not regex.fullmatch(value):
         raise exc.EventTriggerException(
-            "Invalid event '%s': only letters, digits and '_.:-' are "
-            "allowed." % event
+            "Invalid %s '%s': only letters, digits and '%s' are "
+            "allowed." % (kind, value, chars)
+        )
+
+
+def is_target_allowed(exchange, topic):
+    allowed = CONF.event_engine.allowed_targets
+
+    return not allowed or '%s:%s' % (exchange, topic) in allowed
+
+
+def _validate_event(event):
+    _validate_name('event', event, _EVENT_RE, '_.:-')
+
+
+def _validate_target(exchange, topic):
+    _validate_name('exchange', exchange, _TARGET_RE, '_.-')
+    _validate_name('topic', topic, _TARGET_RE, '_.-')
+
+    if not is_target_allowed(exchange, topic):
+        raise exc.EventTriggerException(
+            "Exchange '%s' and topic '%s' are not allowed." % (exchange, topic)
         )
 
 
@@ -181,6 +205,7 @@ def create_event_trigger(
     workflow_input=None,
     workflow_params=None,
 ):
+    _validate_target(exchange, topic)
     _validate_event(event)
     wf_service.validate_workflow_params(workflow_params)
 

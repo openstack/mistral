@@ -618,6 +618,16 @@ event_engine_opts = [
         default='/etc/mistral/event_definitions.yaml',
         help=_('Configuration file for event definitions.'),
     ),
+    cfg.ListOpt(
+        'allowed_targets',
+        default=[],
+        help=_(
+            'Optional allow-list of "exchange:topic" pairs that event '
+            'triggers may listen on, e.g. "nova:notifications". If empty '
+            '(the default) any exchange and topic is allowed; if set, '
+            'creating an event trigger on another pair is rejected.'
+        ),
+    ),
 ]
 
 notifier_opts = [

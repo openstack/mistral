@@ -92,7 +92,8 @@ Event Engine
 The event engine creates workflow executions based on external events: it
 listens on configured exchanges (e.g. RabbitMQ, HTTP, Kafka) and, when a
 matching event is consumed, starts the workflows associated with the
-corresponding event triggers.
+corresponding event triggers. The exchanges and topics that event triggers
+may use can be limited with the ``[event_engine] allowed_targets`` option.
 `This service is optional`.
 
 Notifier

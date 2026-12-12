@@ -32,6 +32,7 @@ from mistral import messaging as mistral_messaging
 from mistral.rpc import clients as rpc
 from mistral.services import maintenance as maintenance_service
 from mistral.services import security
+from mistral.services import triggers as triggers_service
 from mistral.services import workflows as wf_service
 from mistral.utils import safe_yaml
 
@@ -228,6 +229,18 @@ class DefaultEventEngine(base.EventEngine):
 
         for trigger in triggers:
             exchange_topic = (trigger.exchange, trigger.topic)
+
+            if not triggers_service.is_target_allowed(*exchange_topic):
+                LOG.warning(
+                    'Skipping event trigger %s: exchange %s and topic %s '
+                    'are not allowed.',
+                    trigger.id,
+                    trigger.exchange,
+                    trigger.topic,
+                )
+
+                continue
+
             self.exchange_topic_events_map[exchange_topic].add(trigger.event)
 
             trigger_info = trigger.to_dict()
@@ -382,6 +395,22 @@ class DefaultEventEngine(base.EventEngine):
 
         self.event_queue.put(notification)
 
+    def _is_ignored(self, trigger):
+        if triggers_service.is_target_allowed(
+            trigger['exchange'], trigger['topic']
+        ):
+            return False
+
+        LOG.debug(
+            'Ignoring event trigger %s: exchange %s and topic %s are not '
+            'allowed.',
+            trigger['id'],
+            trigger['exchange'],
+            trigger['topic'],
+        )
+
+        return True
+
     def create_event_trigger(self, trigger, events):
         """An endpoint method for creating event trigger.
 
@@ -392,6 +421,9 @@ class DefaultEventEngine(base.EventEngine):
         :param events: a list of events binding to the (exchange, topic) of
                        the event trigger.
         """
+        if self._is_ignored(trigger):
+            return
+
         with self.lock:
             ids = [t['id'] for t in self.event_triggers_map[trigger['event']]]
 
@@ -408,6 +440,9 @@ class DefaultEventEngine(base.EventEngine):
 
         :param trigger: a dict containing event trigger information.
         """
+        if self._is_ignored(trigger):
+            return
+
         assert trigger['event'] in self.event_triggers_map
 
         with self.lock:
@@ -426,6 +461,9 @@ class DefaultEventEngine(base.EventEngine):
         :param events: a list of events binding to the (exchange, topic) of
                        the event trigger.
         """
+        if self._is_ignored(trigger):
+            return
+
         assert trigger['event'] in self.event_triggers_map
 
         with self.lock:

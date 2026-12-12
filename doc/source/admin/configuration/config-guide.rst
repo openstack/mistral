@@ -345,6 +345,24 @@ directory.
    **NOTE**: If ``run_in_api`` is set to ``False`` and no periodic server
    is running, cron triggers will not fire at all.
 
+#. Restrict event triggers if the event engine is used. Any project member
+   can create an event trigger on any exchange and topic, and the event
+   engine starts a notification listener for each new pair. It is
+   recommended to list the pairs that event triggers may use::
+
+     [event_engine]
+     allowed_targets = nova:notifications,neutron:notifications
+
+   The option is empty by default, which allows any pair. When it is set,
+   creating an event trigger on another pair is rejected, and the event
+   engine skips existing event triggers on other pairs when it starts,
+   logging a warning for each.
+
+   The API checks the option when a trigger is created and the event
+   engine checks it when it starts, so set it in the configuration of
+   both and restart both after changing it. Otherwise the API keeps
+   accepting any pair. Delete the skipped triggers since they never fire.
+
 #. Finally, try to run mistral engine and verify that it is running without
    any error::
 
