@@ -33,6 +33,9 @@ LOG = logging.getLogger(__name__)
 _SYSTEM_PROVIDER = None
 _TEST_PROVIDER = None
 
+# Must name every DB-backed provider.
+_DB_PROVIDERS = ('adhoc', 'dynamic')
+
 
 def _get_registered_providers():
     providers = []
@@ -44,7 +47,8 @@ def _get_registered_providers():
     allowlist = cfg.CONF.action_providers.allowlist
     denylist = cfg.CONF.action_providers.denylist
 
-    for provider_name in mgr.names():
+    # User-defined actions must never shadow built-in ones.
+    for provider_name in sorted(mgr.names(), key=lambda n: n in _DB_PROVIDERS):
         if filtered_by_allow_deny_list(allowlist, denylist, provider_name):
             continue
 

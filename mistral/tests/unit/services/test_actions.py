@@ -14,7 +14,10 @@
 
 from unittest import mock
 
+from mistral.actions import adhoc
 from mistral import config
+from mistral.db.v2 import api as db_api
+from mistral.services import actions as action_service
 from mistral.services.actions import _get_registered_providers
 from mistral.tests.unit import base
 
@@ -33,9 +36,31 @@ class ActionsTest(base.DbTestCase):
         mock_ext_mgr.return_value = FakeExtManager()
         providers = _get_registered_providers()
         self.assertEqual(3, len(providers))
-        self.assertEqual('adhoc', providers[0].name)
-        self.assertEqual('dynamic', providers[1].name)
-        self.assertEqual('legacy', providers[2].name)
+        self.assertEqual('legacy', providers[0].name)
+        self.assertEqual('adhoc', providers[1].name)
+        self.assertEqual('dynamic', providers[2].name)
+
+    def test_builtin_action_not_shadowed_by_adhoc(self):
+        db_api.create_action_definition(
+            {
+                'name': 'std.noop',
+                'definition': 'std.noop: {base: std.echo}',
+                'spec': {'name': 'std.noop', 'base': 'std.echo'},
+                'is_system': False,
+                'scope': 'private',
+                'namespace': '',
+            }
+        )
+
+        self.assertIsNotNone(db_api.load_action_definition('std.noop'))
+
+        provider = action_service.ml_actions.CompositeActionProvider(
+            'system', _get_registered_providers()
+        )
+        desc = provider.find('std.noop', '')
+
+        self.assertNotIsInstance(desc, adhoc.AdHocActionDescriptor)
+        self.assertEqual('std.noop', desc.name)
 
     @mock.patch('stevedore.enabled.ExtensionManager')
     def test_get_registered_providers_allowlist_fnmatch(self, mock_ext_mgr):

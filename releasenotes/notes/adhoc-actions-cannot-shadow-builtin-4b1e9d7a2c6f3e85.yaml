@@ -1,0 +1,17 @@
+---
+security:
+  - |
+    Ad-hoc and dynamic actions can no longer take the place of a built-in
+    action. Built-in action providers are now always looked up first, and
+    creating or updating an ad-hoc action (or a workbook action), or creating
+    a dynamic action, whose name is already used by a built-in action, such
+    as ``std.noop``, is rejected.
+upgrade:
+  - |
+    An existing ad-hoc or dynamic action named like a built-in action (for
+    example ``std.noop``, or an action provided by a plugin such as
+    ``nova.servers_list``) is now ignored: workflows run the built-in action
+    instead. Such an action can still be deleted, but no longer updated.
+    Look for these actions and rename them before upgrading. The same
+    happens when a newly installed plugin provides an action whose name
+    matches an existing ad-hoc or dynamic action.

@@ -27,6 +27,7 @@ from mistral import context
 from mistral import exceptions as exc
 
 from mistral.db.v2 import api as db_api
+from mistral.services import adhoc_actions
 
 from mistral.utils import filter_utils
 from mistral.utils import rest_utils
@@ -52,6 +53,8 @@ class DynamicActionsController(rest.RestController, hooks.HookController):
             acl.enforce('dynamic_actions:publicize', context.ctx())
 
         LOG.debug('Creating dynamic action [action=%s]', dyn_action)
+
+        adhoc_actions.check_not_builtin(dyn_action.name)
 
         if not dyn_action.code_source_id and not dyn_action.code_source_name:
             raise exc.InputException(

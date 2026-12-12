@@ -72,6 +72,8 @@ def _create_or_update_actions(wb_db, actions_spec, namespace):
         for action_spec in actions_spec:
             action_name = '%s.%s' % (wb_db.name, action_spec.get_name())
 
+            adhoc_actions.check_not_builtin(action_name)
+
             input_list = adhoc_actions.get_input_list(
                 action_spec.to_dict().get('input', [])
             )

@@ -96,6 +96,23 @@ class TestDynamicActionsController(base.APITest):
 
         self.assertEqual("Hello from the dummy action 1!", action.run(None))
 
+    def test_post_builtin_name(self):
+        resp = self.app.post_json(
+            '/v2/dynamic_actions',
+            {
+                'name': 'std.noop',
+                'class_name': 'DummyAction',
+                'code_source_id': self.code_source_id,
+            },
+            expect_errors=True,
+        )
+
+        self.assertEqual(400, resp.status_int)
+        self.assertIn(
+            'reserved by a built-in action', resp.json['faultstring']
+        )
+        self.assertEqual([], db_api.get_dynamic_action_definitions())
+
     def test_put(self):
         resp = self._create_dynamic_action()
 

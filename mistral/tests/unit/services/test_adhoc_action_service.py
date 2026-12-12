@@ -17,6 +17,7 @@ from oslo_config import cfg
 
 from mistral.db.v2 import api as db_api
 from mistral.exceptions import DBEntityNotFoundError
+from mistral.exceptions import InvalidActionException
 from mistral.lang import parser as spec_parser
 from mistral.services import adhoc_actions as adhoc_action_service
 from mistral.tests.unit import base
@@ -52,6 +53,14 @@ action1:
     - param1
   output:
     result: $
+"""
+
+SHADOW_ACTION = """
+---
+version: '2.0'
+
+std.noop:
+  base: std.echo output='Hi'
 """
 
 NAMESPACE = 'test_namespace'
@@ -145,3 +154,13 @@ class AdhocActionServiceTest(base.DbTestCase):
             UPDATED_ACTION_LIST,
             namespace='',
         )
+
+    def test_builtin_action_name_rejected(self):
+        for func in (
+            adhoc_action_service.create_actions,
+            adhoc_action_service.update_actions,
+            adhoc_action_service.create_or_update_actions,
+        ):
+            self.assertRaises(InvalidActionException, func, SHADOW_ACTION)
+
+        self.assertIsNone(db_api.load_action_definition('std.noop'))

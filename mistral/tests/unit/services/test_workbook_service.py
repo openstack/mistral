@@ -16,6 +16,7 @@
 from oslo_config import cfg
 
 from mistral.db.v2 import api as db_api
+from mistral import exceptions as exc
 from mistral.lang import parser as spec_parser
 from mistral.services import workbooks as wb_service
 from mistral.tests.unit import base
@@ -156,6 +157,17 @@ UPDATED_WORKBOOK_WF2_DEFINITION = """wf2:
       action: std.echo output="{$.param1}"
       publish:
         result: "{$}"
+"""
+
+SHADOW_WORKBOOK = """
+---
+version: '2.0'
+
+name: std
+
+actions:
+  noop:
+    base: std.echo output='Hi'
 """
 
 ACTION_DEFINITION = """concat:
@@ -311,3 +323,13 @@ class WorkbookServiceTest(base.DbTestCase):
         # Deleting workbook shouldn't delete workflows and actions
         self.assertEqual(2, len(db_wfs))
         self.assertEqual(1, len(db_actions))
+
+    def test_workbook_action_cannot_shadow_builtin(self):
+        self.assertRaises(
+            exc.InvalidActionException,
+            wb_service.create_workbook_v2,
+            SHADOW_WORKBOOK,
+        )
+
+        self.assertIsNone(db_api.load_workbook('std', ''))
+        self.assertIsNone(db_api.load_action_definition('std.noop'))
