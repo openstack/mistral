@@ -343,12 +343,11 @@ class Task(object, metaclass=abc.ABCMeta):
 
             wf_trace.info(
                 self.task_ex.workflow_execution,
-                "Task '%s' (%s) [%s -> %s, msg=%s]" %
+                "Task '%s' (%s) [%s -> %s]" %
                 (self.task_ex.name,
                  self.task_ex.id,
                  cur_state,
-                 state,
-                 self.task_ex.state_info)
+                 state)
             )
 
         return True

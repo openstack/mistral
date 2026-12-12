@@ -417,11 +417,10 @@ class Workflow(object, metaclass=abc.ABCMeta):
 
             wf_trace.info(
                 self.wf_ex,
-                "Workflow '%s' [%s -> %s, msg=%s]" %
+                "Workflow '%s' [%s -> %s]" %
                 (self.wf_ex.workflow_name,
                  cur_state,
-                 state,
-                 self.wf_ex.state_info)
+                 state)
             )
         else:
             msg = ("Can't change workflow execution state from %s to %s. "
