@@ -12,8 +12,11 @@
 
 import pecan
 import pecan.testing
+import webob
 
 from mistral.api import app as pecan_app
+from mistral.auth import keystone
+from mistral import exceptions as exc
 from mistral.tests.unit.api import base
 
 
@@ -33,3 +36,25 @@ class TestKeystoneMiddleware(base.APITest):
         self.app = pecan.testing.load_test_app(
             dict(pecan_app.get_pecan_config())
         )
+
+
+class TestKeystoneAuthHandler(base.APITest):
+    def _authenticate(self, headers):
+        req = webob.Request.blank('/v2/workflows', headers=headers)
+        keystone.KeystoneAuthHandler().authenticate(req)
+
+    def test_user_identity_confirmed(self):
+        self._authenticate({'X-Identity-Status': 'Confirmed'})
+
+    def test_only_service_identity_confirmed(self):
+        self.assertRaises(
+            exc.UnauthorizedException,
+            self._authenticate,
+            {
+                'X-Identity-Status': 'Invalid',
+                'X-Service-Identity-Status': 'Confirmed',
+            },
+        )
+
+    def test_no_identity_confirmed(self):
+        self.assertRaises(exc.UnauthorizedException, self._authenticate, {})

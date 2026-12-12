@@ -26,13 +26,7 @@ class KeystoneAuthHandler(auth.AuthHandler):
         # Note(nmakhotkin): Since we have deferred authentication,
         # need to check for auth manually (check for corresponding
         # headers according to keystonemiddleware docs.
-        identity_status = req.headers.get('X-Identity-Status')
-        service_identity_status = req.headers.get('X-Service-Identity-Status')
-
-        if (
-            identity_status == 'Confirmed'
-            or service_identity_status == 'Confirmed'
-        ):
+        if req.headers.get('X-Identity-Status') == 'Confirmed':
             return
 
         if req.headers.get('X-Auth-Token'):

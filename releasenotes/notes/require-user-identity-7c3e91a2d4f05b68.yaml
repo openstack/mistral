@@ -1,0 +1,7 @@
+---
+security:
+  - |
+    The keystone authentication handler now requires a confirmed user
+    identity (``X-Identity-Status: Confirmed``). A request carrying only a
+    valid service token, without a valid user token, is now rejected with a
+    401 instead of being processed without any user or project.
