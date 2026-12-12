@@ -1,0 +1,8 @@
+---
+security:
+  - |
+    The ``std.ssh``, ``std.ssh_proxied`` and ``std.email`` actions now
+    connect to the address that was checked against the ``denied_cidrs`` and
+    ``allowed_hosts`` options, instead of resolving the host name again. A
+    name answering a different address on the second lookup (DNS rebinding)
+    can no longer reach a denied address.

@@ -15,6 +15,7 @@
 import base64
 from email.header import decode_header
 from email import parser
+import smtplib
 import socket
 from unittest import mock
 
@@ -61,7 +62,7 @@ class SendEmailActionTest(base.BaseTest):
         self.getaddrinfo = gai.start()
         self.addCleanup(gai.stop)
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_send_email(self, smtp):
         action = std.SendEmailAction(
             from_addr=self.from_addr,
@@ -74,7 +75,9 @@ class SendEmailActionTest(base.BaseTest):
 
         action.run(self.ctx)
 
-        smtp.assert_called_once_with('mail.example.com', 25, timeout=30)
+        smtp.assert_called_once_with(
+            'mail.example.com', 25, ['93.184.216.34'], timeout=30
+        )
 
         sendmail = smtp.return_value.sendmail
 
@@ -95,7 +98,7 @@ class SendEmailActionTest(base.BaseTest):
             self.body, base64.b64decode(message.get_payload()).decode('utf-8')
         )
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_send_email_with_cc(self, smtp):
         to_addrs = self.cc_addrs + self.to_addrs
         cc_addrs_str = ", ".join(self.cc_addrs)
@@ -112,7 +115,9 @@ class SendEmailActionTest(base.BaseTest):
 
         action.run(self.ctx)
 
-        smtp.assert_called_once_with('mail.example.com', 25, timeout=30)
+        smtp.assert_called_once_with(
+            'mail.example.com', 25, ['93.184.216.34'], timeout=30
+        )
 
         sendmail = smtp.return_value.sendmail
 
@@ -126,7 +131,7 @@ class SendEmailActionTest(base.BaseTest):
         self.assertEqual(self.to_addrs_str, message['to'])
         self.assertEqual(cc_addrs_str, message['cc'])
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_send_email_with_bcc(self, smtp):
         to_addrs = self.bcc_addrs + self.to_addrs
         action = std.SendEmailAction(
@@ -141,7 +146,9 @@ class SendEmailActionTest(base.BaseTest):
 
         action.run(self.ctx)
 
-        smtp.assert_called_once_with('mail.example.com', 25, timeout=30)
+        smtp.assert_called_once_with(
+            'mail.example.com', 25, ['93.184.216.34'], timeout=30
+        )
 
         sendmail = smtp.return_value.sendmail
 
@@ -154,7 +161,7 @@ class SendEmailActionTest(base.BaseTest):
         self.assertEqual(self.from_addr, message['from'])
         self.assertEqual(self.to_addrs_str, message['to'])
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_send_email_with_reply_to(self, smtp):
         action = std.SendEmailAction(
             from_addr=self.from_addr,
@@ -169,7 +176,9 @@ class SendEmailActionTest(base.BaseTest):
 
         action.run(self.ctx)
 
-        smtp.assert_called_once_with('mail.example.com', 25, timeout=30)
+        smtp.assert_called_once_with(
+            'mail.example.com', 25, ['93.184.216.34'], timeout=30
+        )
 
         sendmail = smtp.return_value.sendmail
 
@@ -182,7 +191,7 @@ class SendEmailActionTest(base.BaseTest):
         self.assertEqual(self.to_addrs_str, message['to'])
         self.assertEqual(self.reply_to_str, message['reply-to'])
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_send_email_html(self, smtp):
         action = std.SendEmailAction(
             from_addr=self.from_addr,
@@ -196,7 +205,9 @@ class SendEmailActionTest(base.BaseTest):
 
         action.run(self.ctx)
 
-        smtp.assert_called_once_with('mail.example.com', 25, timeout=30)
+        smtp.assert_called_once_with(
+            'mail.example.com', 25, ['93.184.216.34'], timeout=30
+        )
 
         sendmail = smtp.return_value.sendmail
 
@@ -221,7 +232,7 @@ class SendEmailActionTest(base.BaseTest):
             self.html_body, base64.b64decode(html_body_payload).decode('utf-8')
         )
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_with_password(self, smtp):
         self.smtp_password = "secret"
 
@@ -281,21 +292,23 @@ class SendEmailActionTest(base.BaseTest):
 
         return std.SendEmailAction(**params)
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_default_port(self, smtp):
         self._action(smtp_server='mail.example.com').run(self.ctx)
 
-        smtp.assert_called_once_with('mail.example.com', 25, timeout=30)
+        smtp.assert_called_once_with(
+            'mail.example.com', 25, ['93.184.216.34'], timeout=30
+        )
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_timeout_disabled(self, smtp):
         self.override_config('timeout', 0, group='action_std_email')
 
         self._action().run(self.ctx)
 
-        smtp.assert_called_once_with('mail.example.com', 25)
+        smtp.assert_called_once_with('mail.example.com', 25, ['93.184.216.34'])
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_invalid_port(self, smtp):
         self.assertRaises(
             exc.ActionException,
@@ -304,7 +317,7 @@ class SendEmailActionTest(base.BaseTest):
         )
         smtp.assert_not_called()
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_denied_address(self, smtp):
         for ip in ('127.0.0.1', '169.254.169.254'):
             self.getaddrinfo.return_value = [
@@ -319,7 +332,7 @@ class SendEmailActionTest(base.BaseTest):
 
         smtp.assert_not_called()
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_denied_cidrs_emptied(self, smtp):
         self.override_config('denied_cidrs', [], group='action_std_email')
         self.getaddrinfo.return_value = [
@@ -328,9 +341,11 @@ class SendEmailActionTest(base.BaseTest):
 
         self._action(smtp_server='localhost').run(self.ctx)
 
-        smtp.assert_called_once_with('localhost', 25, timeout=30)
+        smtp.assert_called_once_with(
+            'localhost', 25, ['127.0.0.1'], timeout=30
+        )
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_allowed_hosts(self, smtp):
         self.override_config(
             'allowed_hosts', ['mail.example.com'], group='action_std_email'
@@ -343,9 +358,11 @@ class SendEmailActionTest(base.BaseTest):
             self._action(smtp_server='other.example.com:25').run,
             self.ctx,
         )
-        smtp.assert_called_once_with('mail.example.com', 25, timeout=30)
+        smtp.assert_called_once_with(
+            'mail.example.com', 25, ['93.184.216.34'], timeout=30
+        )
 
-    @mock.patch('smtplib.SMTP')
+    @mock.patch.object(std, '_PinnedSMTP')
     def test_error_is_not_leaked(self, smtp):
         smtp.side_effect = ConnectionRefusedError(111, 'Connection refused')
 
@@ -356,3 +373,56 @@ class SendEmailActionTest(base.BaseTest):
         )
 
         self.assertEqual('Failed to send an email message.', str(e))
+
+
+@mock.patch.object(smtplib.SMTP, 'sendmail', autospec=True)
+@mock.patch.object(smtplib.SMTP, 'getreply', return_value=(220, b'ok'))
+@mock.patch.object(socket, 'create_connection')
+@mock.patch.object(socket, 'getaddrinfo')
+class SendEmailPinningTest(base.BaseTest):
+    def _run(self):
+        std.SendEmailAction(
+            from_addr='bot@example.com',
+            to_addrs=['dz@example.com'],
+            smtp_server='mail.example.com:25',
+        ).run(mock.Mock())
+
+    def _answers(self, *ips):
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, '', (ip, 25)) for ip in ips
+        ]
+
+    def test_connects_to_checked_address(self, gai, conn, getreply, sendmail):
+        gai.side_effect = [
+            self._answers('93.184.216.34'),
+            self._answers('127.0.0.1'),
+        ]
+
+        self._run()
+
+        gai.assert_called_once_with('mail.example.com', 25)
+        conn.assert_called_once_with(('93.184.216.34', 25), 30, None)
+        self.assertEqual('mail.example.com', sendmail.call_args[0][0]._host)
+
+    def test_next_address_on_failure(self, gai, conn, getreply, sendmail):
+        gai.return_value = self._answers('93.184.216.34', '93.184.216.35')
+        conn.side_effect = [ConnectionRefusedError(), mock.Mock()]
+
+        self._run()
+
+        self.assertEqual(
+            [
+                mock.call(('93.184.216.34', 25), 30, None),
+                mock.call(('93.184.216.35', 25), 30, None),
+            ],
+            conn.call_args_list,
+        )
+        sendmail.assert_called_once()
+
+    def test_unresolved_host_is_masked(self, gai, conn, getreply, sendmail):
+        gai.side_effect = socket.gaierror
+
+        e = self.assertRaises(exc.ActionException, self._run)
+
+        self.assertEqual('Failed to send an email message.', str(e))
+        conn.assert_not_called()

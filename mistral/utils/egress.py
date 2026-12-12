@@ -34,6 +34,9 @@ NAT64_PREFIX = ipaddress.ip_network('64:ff9b::/96')
 def validate_host(host, port, group):
     """Validate a host against the [<group>] allowed_hosts / denied_cidrs.
 
+    :returns: the addresses the host resolved to, which the caller must
+        connect to so DNS cannot rebind between this check and the
+        connection. Empty if the host does not resolve.
     :raises exc.UrlNotAllowedException: if the host is not permitted.
     """
     allowed_hosts = CONF[group].allowed_hosts
@@ -43,7 +46,7 @@ def validate_host(host, port, group):
             "Host '%s' is not in [%s] allowed_hosts." % (host, group)
         )
 
-    _checked_addresses(host, port, group)
+    return _checked_addresses(host, port, group)
 
 
 def _denied_networks(group='action_std_http'):

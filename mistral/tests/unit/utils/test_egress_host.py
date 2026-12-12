@@ -43,7 +43,10 @@ class EgressValidateHostTest(base.BaseTest):
     def test_public_host_is_allowed(self, gai):
         gai.return_value = _addrinfo('93.184.216.34')
 
-        egress.validate_host('example.com', 22, 'action_std_ssh')
+        self.assertEqual(
+            ['93.184.216.34'],
+            egress.validate_host('example.com', 22, 'action_std_ssh'),
+        )
 
     @mock.patch.object(socket, 'getaddrinfo')
     def test_options_are_read_from_group(self, gai):

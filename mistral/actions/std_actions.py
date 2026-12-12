@@ -423,6 +423,26 @@ class MistralHTTPAction(HTTPAction):
         return None
 
 
+class _PinnedSMTP(smtplib.SMTP):
+    """Connects to the checked addresses, keeps the host name for TLS."""
+
+    def __init__(self, host, port, addresses, **kwargs):
+        self._addresses = addresses
+
+        super().__init__(host, port, **kwargs)
+
+    def _get_socket(self, host, port, timeout):
+        error = OSError("Host %s does not resolve." % host)
+
+        for address in self._addresses:
+            try:
+                return super()._get_socket(address, port, timeout)
+            except OSError as e:
+                error = e
+
+        raise error
+
+
 class SendEmailAction(actions.Action):
     def __init__(
         self,
@@ -488,7 +508,7 @@ class SendEmailAction(actions.Action):
 
         host, port = self._parse_smtp_server()
 
-        egress.validate_host(host, port, 'action_std_email')
+        addresses = egress.validate_host(host, port, 'action_std_email')
 
         smtp_kwargs = {}
 
@@ -496,7 +516,7 @@ class SendEmailAction(actions.Action):
             smtp_kwargs['timeout'] = CONF.action_std_email.timeout
 
         try:
-            s = smtplib.SMTP(host, port, **smtp_kwargs)
+            s = _PinnedSMTP(host, port, addresses, **smtp_kwargs)
 
             if self.password is not None:
                 # Sequence to request TLS connection and log in (RFC-2487).

@@ -131,6 +131,18 @@ def _connect(host, username, password=None, pkey=None, proxy=None):
     return ssh_client
 
 
+def _connect_to_any(host, addresses, connect):
+    error = OSError("Host %s does not resolve." % host)
+
+    for address in addresses:
+        try:
+            return connect(address)
+        except OSError as e:
+            error = e
+
+    raise error
+
+
 def _cleanup(ssh_client):
     ssh_client.close()
 
@@ -201,7 +213,9 @@ def execute_command_via_gateway(
 
         proxy = paramiko.ProxyCommand(proxy_command)
     else:
-        egress.validate_host(gateway_host, SSH_PORT, 'action_std_ssh')
+        addresses = egress.validate_host(
+            gateway_host, SSH_PORT, 'action_std_ssh'
+        )
 
     _proxy_ssh_client = paramiko.SSHClient()
     _proxy_ssh_client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
@@ -211,14 +225,22 @@ def execute_command_via_gateway(
     if not gateway_username:
         gateway_username = username
 
-    _proxy_ssh_client.connect(
-        gateway_host,
+    connect_kwargs = dict(
         username=gateway_username,
         pkey=private_key,
         sock=proxy,
         look_for_keys=False,
         allow_agent=False,
     )
+
+    if proxy_command:
+        _proxy_ssh_client.connect(gateway_host, **connect_kwargs)
+    else:
+        _connect_to_any(
+            gateway_host,
+            addresses,
+            lambda a: _proxy_ssh_client.connect(a, **connect_kwargs),
+        )
 
     proxy = _proxy_ssh_client.get_transport().open_session()
     proxy.exec_command("nc {0} 22".format(shlex.quote(host)))
@@ -247,13 +269,17 @@ def execute_command(
 ):
     LOG.debug('Creating SSH connection')
 
-    egress.validate_host(host, SSH_PORT, 'action_std_ssh')
+    addresses = egress.validate_host(host, SSH_PORT, 'action_std_ssh')
 
     private_key = _to_paramiko_private_key(
         private_key_filename, private_key, password
     )
 
-    ssh_client = _connect(host, username, password, private_key)
+    ssh_client = _connect_to_any(
+        host,
+        addresses,
+        lambda a: _connect(a, username, password, private_key),
+    )
 
     LOG.debug("Executing command %s", cmd)
 

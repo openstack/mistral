@@ -15,6 +15,7 @@
 import io
 import os
 import shutil
+import socket
 import subprocess
 import tempfile
 import unittest
@@ -436,7 +437,7 @@ class SSHProxyCommandAllowlistTest(base.BaseTest):
         self.assertFalse(kwargs['allow_agent'])
 
 
-@mock.patch.object(egress, 'validate_host')
+@mock.patch.object(egress, 'validate_host', return_value=['203.0.113.10'])
 @mock.patch.object(ssh_utils, '_cleanup')
 @mock.patch.object(ssh_utils, '_execute_command', return_value=(0, 'ok'))
 @mock.patch.object(ssh_utils, '_connect')
@@ -506,3 +507,92 @@ class SSHProxiedHostTest(base.BaseTest):
         self.assertRaises(
             exc.ActionException, ssh_utils._validate_host_literal, host
         )
+
+
+def _answers(*ips):
+    return [
+        (socket.AF_INET, socket.SOCK_STREAM, 6, '', (ip, 22)) for ip in ips
+    ]
+
+
+@mock.patch.object(ssh_utils, '_cleanup')
+@mock.patch.object(ssh_utils, '_execute_command', return_value=(0, 'ok'))
+@mock.patch('paramiko.SSHClient')
+@mock.patch.object(socket, 'getaddrinfo')
+class SSHPinningTest(base.BaseTest):
+    def test_execute_command_connects_to_checked_address(
+        self, gai, mock_client, *_
+    ):
+        gai.side_effect = [_answers('203.0.113.10'), _answers('127.0.0.1')]
+
+        ssh_utils.execute_command('ls', 'example.com', 'user')
+
+        gai.assert_called_once_with('example.com', 22)
+        connect = mock_client.return_value.connect
+        connect.assert_called_once()
+        self.assertEqual('203.0.113.10', connect.call_args.args[0])
+
+    def test_execute_command_next_address_on_failure(
+        self, gai, mock_client, *_
+    ):
+        gai.return_value = _answers('203.0.113.10', '203.0.113.11')
+        connect = mock_client.return_value.connect
+        connect.side_effect = [ConnectionRefusedError(), None]
+
+        ssh_utils.execute_command('ls', 'example.com', 'user')
+
+        self.assertEqual(
+            ['203.0.113.10', '203.0.113.11'],
+            [c.args[0] for c in connect.call_args_list],
+        )
+
+    def test_execute_command_auth_error_is_not_retried(
+        self, gai, mock_client, *_
+    ):
+        gai.return_value = _answers('203.0.113.10', '203.0.113.11')
+        connect = mock_client.return_value.connect
+        connect.side_effect = SSHException('auth failed')
+
+        self.assertRaises(
+            SSHException, ssh_utils.execute_command, 'ls', 'example.com', 'u'
+        )
+
+        connect.assert_called_once()
+
+    def test_execute_command_unresolved_host(self, gai, mock_client, *_):
+        gai.side_effect = socket.gaierror
+
+        self.assertRaises(
+            OSError, ssh_utils.execute_command, 'ls', 'example.com', 'user'
+        )
+
+        mock_client.assert_not_called()
+
+    def test_gateway_connects_to_checked_address(self, gai, mock_client, *_):
+        gai.side_effect = [_answers('203.0.113.10'), _answers('127.0.0.1')]
+
+        with mock.patch.object(ssh_utils, '_connect') as mock_connect:
+            ssh_utils.execute_command_via_gateway(
+                'ls', 'target', 'user', None, 'gateway.example.com'
+            )
+
+        gai.assert_called_once_with('gateway.example.com', 22)
+        connect = mock_client.return_value.connect
+        connect.assert_called_once()
+        self.assertEqual('203.0.113.10', connect.call_args.args[0])
+        self.assertEqual('target', mock_connect.call_args.args[0])
+
+    def test_gateway_unresolved_host(self, gai, mock_client, *_):
+        gai.side_effect = socket.gaierror
+
+        self.assertRaises(
+            OSError,
+            ssh_utils.execute_command_via_gateway,
+            'ls',
+            'target',
+            'user',
+            None,
+            'gateway.example.com',
+        )
+
+        mock_client.return_value.connect.assert_not_called()
