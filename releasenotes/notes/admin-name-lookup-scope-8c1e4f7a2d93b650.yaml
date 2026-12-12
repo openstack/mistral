@@ -1,0 +1,9 @@
+---
+security:
+  - |
+    When an admin looks up a workflow, workbook, action, dynamic action,
+    code source or cron trigger by name, objects of the admin's own project
+    now win, then public or shared ones. Private objects of other projects
+    are only used when no such object exists, so a tenant can no longer
+    shadow a public workflow or action run by an admin. Lookups by ID are
+    unchanged.

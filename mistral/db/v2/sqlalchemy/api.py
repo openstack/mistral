@@ -215,6 +215,10 @@ def _secure_query(model, *columns):
     if not issubclass(model, mb.MistralSecureModelBase):
         return query
 
+    return query.filter(_visible_criterion(model))
+
+
+def _visible_criterion(model):
     shared_res_ids = []
     res_type = RESOURCE_MAPPING.get(model, '')
 
@@ -231,9 +235,7 @@ def _secure_query(model, *columns):
     if shared_res_ids:
         query_criterion = sa.or_(query_criterion, model.id.in_(shared_res_ids))
 
-    query = query.filter(query_criterion)
-
-    return query
+    return query_criterion
 
 
 def _paginate_query(
@@ -315,13 +317,20 @@ def _get_count(model, insecure=False, **filters):
     return query.count()
 
 
-def _first_in_own_project(model, query):
-    # A same-name public or shared object must not shadow the caller's own.
-    own_first = sa.case(
-        (model.project_id == security.get_project_id(), 0), else_=1
-    )
+def _first_in_own_project(model, query, insecure=False, match_id=None):
+    # A same-name public or shared object must not shadow the caller's own,
+    # and an admin must not pick another tenant's private one over them.
+    whens = [(model.project_id == security.get_project_id(), 0)]
 
-    return query.order_by(own_first).first()
+    if match_id is not None:
+        whens.insert(0, (match_id, -1))
+
+    if insecure:
+        whens.append((_visible_criterion(model), 1))
+
+    return query.order_by(
+        sa.case(*whens, else_=2), model.created_at, model.id
+    ).first()
 
 
 def _get_db_object_by_name(model, name, columns=()):
@@ -377,7 +386,7 @@ def _get_db_object_by_name_and_namespace_or_id(
 
     query = query.filter(sa.or_(match_id, match_name))
 
-    return _first_in_own_project(model, query)
+    return _first_in_own_project(model, query, insecure, match_id)
 
 
 def _get_db_object_by_name_and_namespace(
@@ -400,7 +409,7 @@ def _get_db_object_by_name_and_namespace(
         sa.and_(model.name == name, model.namespace == namespace)
     )
 
-    return _first_in_own_project(model, query)
+    return _first_in_own_project(model, query, insecure)
 
 
 def _get_db_object_by_name_namespace_and_project(
