@@ -990,6 +990,18 @@ action_std_http_opts = [
             'disables the check.'
         ),
     ),
+    cfg.StrOpt(
+        'ca_bundle_dir',
+        default='',
+        help=_(
+            'Directory holding the CA bundles that std.http may use '
+            'through a string verify parameter. Any path resolving outside '
+            'of it (absolute, "..", symbolic link) is rejected. Empty (the '
+            'default) rejects every CA bundle path, so only boolean verify '
+            'values are accepted. Every file in it is usable by any '
+            'workflow.'
+        ),
+    ),
 ]
 
 action_std_ssh_opts = [

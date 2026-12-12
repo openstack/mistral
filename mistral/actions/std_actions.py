@@ -17,6 +17,7 @@
 from email import header
 from email.mime import multipart
 from email.mime import text
+import os
 import smtplib
 import time
 from urllib import parse
@@ -37,6 +38,23 @@ from mistral_lib import actions
 LOG = logging.getLogger(__name__)
 
 CONF = cfg.CONF
+
+
+def _resolve_ca_bundle(verify):
+    if not isinstance(verify, str):
+        return verify
+
+    ca_dir = CONF.action_std_http.ca_bundle_dir
+    if ca_dir:
+        ca_dir = os.path.realpath(os.path.expanduser(ca_dir))
+        ca_path = os.path.realpath(os.path.join(ca_dir, verify))
+        if os.path.commonpath([ca_dir, ca_path]) == ca_dir:
+            return ca_path
+
+    raise exc.DataAccessException(
+        "'verify' must be a boolean or a CA bundle path located in the "
+        "[action_std_http] ca_bundle_dir directory."
+    )
 
 
 def _check_wait(seconds):
@@ -206,7 +224,8 @@ class HTTPAction(actions.Action):
     :param proxies: (optional) Dictionary mapping protocol to the URL of
         the proxy.
     :param verify: (optional) if ``True``, the SSL cert will be verified.
-        A CA_BUNDLE path can also be provided.
+        A CA_BUNDLE path inside [action_std_http] ca_bundle_dir can also be
+        provided.
     """
 
     def __init__(
@@ -295,7 +314,7 @@ class HTTPAction(actions.Action):
             try:
                 url_data = parse.urlsplit(self.url)
                 if 'https' == url_data.scheme:
-                    action_verify = self.verify
+                    action_verify = _resolve_ca_bundle(self.verify)
                 else:
                     action_verify = None
 
@@ -320,7 +339,7 @@ class HTTPAction(actions.Action):
                     verify=action_verify,
                     stream=True,
                 )
-            except exc.UrlNotAllowedException:
+            except (exc.UrlNotAllowedException, exc.DataAccessException):
                 raise
             except Exception as e:
                 LOG.exception(

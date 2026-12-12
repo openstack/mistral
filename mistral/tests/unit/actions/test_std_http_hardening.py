@@ -13,6 +13,8 @@
 #    limitations under the License.
 
 import json
+import os
+import tempfile
 from unittest import mock
 
 import requests
@@ -136,3 +138,99 @@ class HttpActionHardeningTest(base.BaseTest):
         self.assertRaises(
             exc.ActionException, std.HTTPAction(url=URL).run, mock.Mock()
         )
+
+
+class HttpActionVerifyPathTest(base.BaseTest):
+    def setUp(self):
+        super().setUp()
+        self.ca_dir = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(os.rmdir, self.ca_dir)
+
+    def _run(self, req, verify, url='https://some_url'):
+        req.return_value = base.FakeHTTPResponse(json.dumps({}), 200)
+        std.HTTPAction(url=url, verify=verify).run(mock.Mock())
+        return req.call_args.kwargs['verify']
+
+    @mock.patch.object(requests.Session, 'request')
+    def test_booleans_unchanged(self, req):
+        self.assertIs(True, self._run(req, True))
+        self.assertIs(False, self._run(req, False))
+        self.assertIsNone(self._run(req, None))
+
+    @mock.patch.object(requests.Session, 'request')
+    def test_path_rejected_by_default(self, req):
+        self.assertRaises(
+            exc.DataAccessException,
+            self._run,
+            req,
+            '/etc/ssl/certs/ca-certificates.crt',
+        )
+        req.assert_not_called()
+
+    @mock.patch.object(requests.Session, 'request')
+    def test_relative_path_inside_dir_allowed(self, req):
+        self.override_config('ca_bundle_dir', self.ca_dir, 'action_std_http')
+
+        self.assertEqual(
+            os.path.join(self.ca_dir, 'ca.pem'), self._run(req, 'ca.pem')
+        )
+
+    @mock.patch.object(requests.Session, 'request')
+    def test_absolute_path_inside_dir_allowed(self, req):
+        self.override_config('ca_bundle_dir', self.ca_dir, 'action_std_http')
+        ca = os.path.join(self.ca_dir, 'ca.pem')
+
+        self.assertEqual(ca, self._run(req, ca))
+
+    @mock.patch.object(requests.Session, 'request')
+    def test_path_outside_dir_rejected(self, req):
+        self.override_config('ca_bundle_dir', self.ca_dir, 'action_std_http')
+
+        for verify in ('/etc/passwd', '../etc/passwd', '/nonexistent/x'):
+            self.assertRaises(exc.DataAccessException, self._run, req, verify)
+        req.assert_not_called()
+
+    @mock.patch.object(requests.Session, 'request')
+    def test_sibling_prefix_dir_rejected(self, req):
+        self.override_config('ca_bundle_dir', self.ca_dir, 'action_std_http')
+
+        self.assertRaises(
+            exc.DataAccessException, self._run, req, self.ca_dir + 'x/ca.pem'
+        )
+        req.assert_not_called()
+
+    @mock.patch.object(requests.Session, 'request')
+    def test_symlink_escaping_dir_rejected(self, req):
+        self.override_config('ca_bundle_dir', self.ca_dir, 'action_std_http')
+        link = os.path.join(self.ca_dir, 'link.pem')
+        os.symlink('/etc/passwd', link)
+        self.addCleanup(os.unlink, link)
+
+        self.assertRaises(exc.DataAccessException, self._run, req, 'link.pem')
+
+    @mock.patch.object(requests.Session, 'request')
+    def test_error_does_not_reveal_existence(self, req):
+        self.override_config('ca_bundle_dir', self.ca_dir, 'action_std_http')
+
+        errors = {
+            str(
+                self.assertRaises(
+                    exc.DataAccessException, self._run, req, verify
+                )
+            )
+            for verify in ('/etc/passwd', '/nonexistent/x')
+        }
+        self.assertEqual(1, len(errors))
+
+    @mock.patch.object(requests.Session, 'request')
+    def test_path_ignored_for_plain_http(self, req):
+        self.assertIsNone(self._run(req, '/etc/passwd', url='http://x'))
+
+    @mock.patch.object(requests.Session, 'request')
+    def test_mistral_http_action_rejects_path(self, req):
+        req.return_value = base.FakeHTTPResponse(json.dumps({}), 200)
+        action = std.MistralHTTPAction(
+            url='https://some_url', verify='/etc/passwd'
+        )
+
+        self.assertRaises(exc.DataAccessException, action.run, mock.Mock())

@@ -1,0 +1,14 @@
+---
+security:
+  - |
+    The ``verify`` parameter of the ``std.http`` action now only accepts a
+    CA bundle path located inside the new ``[action_std_http] ca_bundle_dir``
+    directory. It is empty by default, so only boolean values are accepted
+    until an operator sets it. This prevents workflows from probing the
+    executor filesystem or using arbitrary files as trust store.
+upgrade:
+  - |
+    Workflows passing a CA bundle path as the ``verify`` parameter of
+    ``std.http`` now fail until an operator sets
+    ``[action_std_http] ca_bundle_dir`` and puts the bundles in that
+    directory.

@@ -1163,7 +1163,10 @@ Input parameters:
    *Optional*.
 -  **verify** - Either a boolean, in which case it controls whether we verify
    the server's TLS certificate, or a string, in which case it must be a path
-   to a CA bundle to use. *Optional*. Default is 'True'.
+   to a CA bundle inside the ``[action_std_http] ca_bundle_dir`` directory.
+   A relative path such as 'ca.pem' is looked up inside that directory. The
+   option is empty by default, in which case any string is refused.
+   *Optional*. Default is 'True'.
 
 Example:
 
