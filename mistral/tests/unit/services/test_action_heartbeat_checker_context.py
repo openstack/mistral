@@ -97,6 +97,47 @@ class ActionHeartbeatCheckerContextTest(base.DbTestCase):
     @mock.patch.object(db_api, 'get_workflow_execution')
     @mock.patch.object(db_api, 'get_task_execution')
     @mock.patch.object(db_api, 'get_running_expired_sync_action_executions')
+    def test_action_is_completed_with_project_context(
+        self, get_expired_mock, get_task_mock, get_wf_mock, action_handler_mock
+    ):
+        get_expired_mock.return_value = [_action_ex_mock('a_ex_1', 't_ex_1')]
+
+        task_ex = mock.MagicMock()
+        task_ex.workflow_execution_id = 'wf_ex_1'
+
+        get_task_mock.return_value = task_ex
+
+        wf_ex = mock.MagicMock()
+        wf_ex.id = 'wf_ex_1'
+        wf_ex.root_execution_id = 'root_wf_ex'
+        wf_ex.project_id = 'project_1'
+
+        get_wf_mock.return_value = wf_ex
+
+        completion_ctxs = []
+
+        action_handler_mock.on_action_complete.side_effect = lambda *args: (
+            completion_ctxs.append(auth_ctx.ctx())
+        )
+
+        action_heartbeat_checker.handle_expired_actions()
+
+        self.assertEqual(1, len(completion_ctxs))
+
+        ctx = completion_ctxs[0]
+
+        self.assertFalse(ctx.is_admin)
+        self.assertEqual('project_1', ctx.project_id)
+        self.assertIsNone(ctx.auth_token)
+        self.assertEqual('root_wf_ex', ctx.root_execution_id)
+
+        self.assertTrue(auth_ctx.ctx().is_admin)
+        self.assertIsNone(auth_ctx.ctx().project_id)
+
+    @mock.patch.object(action_heartbeat_checker, 'action_handler')
+    @mock.patch.object(db_api, 'get_workflow_execution')
+    @mock.patch.object(db_api, 'get_task_execution')
+    @mock.patch.object(db_api, 'get_running_expired_sync_action_executions')
     def test_missing_task_execution_does_not_abort_the_batch(
         self, get_expired_mock, get_task_mock, get_wf_mock, action_handler_mock
     ):

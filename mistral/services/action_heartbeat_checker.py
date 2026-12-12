@@ -71,6 +71,7 @@ def handle_expired_actions():
                         fields=(
                             db_models.WorkflowExecution.id,
                             db_models.WorkflowExecution.root_execution_id,
+                            db_models.WorkflowExecution.project_id,
                         ),
                     )
                 except exc.DBEntityNotFoundError as e:
@@ -94,24 +95,20 @@ def handle_expired_actions():
 
                 result = mistral_lib.Result(error="Heartbeat wasn't received.")
 
-                # NOTE(amorin): keep the administrative context of the
-                # checker thread and only enrich it with the root
-                # execution id (used by the loggers). Replacing it with a
-                # non-admin project-less context would make the DB lookups
-                # of the next loop iterations project-scoped, failing with
-                # DBEntityNotFoundError on entities the administrative
-                # context can see.
+                admin_ctx = auth_ctx.ctx()
+
                 auth_ctx.set_ctx(
                     auth_ctx.MistralContext(
-                        user_id=None,
-                        project_id=None,
-                        auth_token=None,
-                        is_admin=True,
+                        project_id=wf_ex.project_id,
                         root_execution_id=root_execution_id,
                     )
                 )
 
-                action_handler.on_action_complete(action_ex, result)
+                try:
+                    action_handler.on_action_complete(action_ex, result)
+                finally:
+                    # The lookups of the batch need the admin context.
+                    auth_ctx.set_ctx(admin_ctx)
 
 
 def _loop():

@@ -53,7 +53,9 @@ def register_operation(func, args=None, in_tx=False):
     An operation can be transactional (in_tx=True) or not.
     """
 
-    _get_queue().append((func, args or [], in_tx))
+    auth_ctx = context.ctx() if context.has_ctx() else None
+
+    _get_queue().append((func, args or [], in_tx, auth_ctx))
 
 
 def _get_queue():
@@ -124,7 +126,9 @@ def _process_queue(queue):
     register new operations (i.e. calling again register_operation()) from
     one of the function currently being processed.
     """
-    for func, args, in_tx in queue:
+    for func, args, in_tx, auth_ctx in queue:
+        context.set_ctx(auth_ctx)
+
         if in_tx:
             with db_api.transaction():
                 try:

@@ -1,0 +1,11 @@
+---
+security:
+  - |
+    An action execution failed by the heartbeat checker is now completed
+    with a non-admin security context of the project owning the workflow
+    execution. It used to be completed with the administrative context of
+    the checker, so the ``publish-on-error`` and ``on-error`` expressions of
+    the workflow, and the tasks started afterwards, could read the
+    executions of every project through the ``executions()`` and ``tasks()``
+    functions. The checker only keeps its administrative context for its own
+    lookups.

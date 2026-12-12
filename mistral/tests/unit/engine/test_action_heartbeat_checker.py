@@ -15,6 +15,7 @@ from unittest import mock
 
 from oslo_config import cfg
 
+from mistral import context as auth_ctx
 from mistral.db.v2 import api as db_api
 from mistral.rpc import clients as rpc_clients
 from mistral.services import workflows as wf_service
@@ -27,6 +28,14 @@ from mistral.workflow import states
 cfg.CONF.set_default('auth_enable', False, group='pecan')
 
 
+def _project_ctx(project_id):
+    return auth_ctx.MistralContext(
+        user_id='user-%s' % project_id,
+        project_id=project_id,
+        auth_token='token',
+    )
+
+
 class ActionHeartbeatCheckerTest(base.EngineTestCase):
     def setUp(self):
         # We need to override configuration values before starting engine.
@@ -37,6 +46,15 @@ class ActionHeartbeatCheckerTest(base.EngineTestCase):
         super(ActionHeartbeatCheckerTest, self).setUp()
 
         self.override_config('type', 'remote', 'executor')
+
+    def _delete_all(self, *project_ids):
+        for project_id in project_ids:
+            auth_ctx.set_ctx(_project_ctx(project_id))
+
+            db_api.delete_workflow_executions()
+            db_api.delete_task_executions()
+            db_api.delete_action_executions()
+            db_api.delete_workflow_definitions()
 
     # Make sure actions are not sent to an executor.
     @mock.patch.object(
@@ -119,3 +137,74 @@ class ActionHeartbeatCheckerTest(base.EngineTestCase):
             self._assert_single_item(
                 a_execs, name='std.noop', state=states.ERROR
             )
+
+    # Make sure actions are not sent to an executor.
+    @mock.patch.object(
+        rpc_clients.ExecutorClient, 'run_action', mock.MagicMock()
+    )
+    def test_expired_action_completion_is_project_scoped(self):
+        self.override_config('auth_enable', True, group='pecan')
+        self.addCleanup(self._delete_all, 'project', 'other-project')
+
+        other_wf_text = """---
+        version: '2.0'
+
+        other_wf:
+          input:
+            - secret
+          tasks:
+            task1:
+              action: std.noop
+        """
+
+        wf_text = """---
+        version: '2.0'
+
+        wf:
+          tasks:
+            task1:
+              action: std.noop
+              publish-on-error:
+                task1_ids: <% executions().select($.id) %>
+              on-error: task2
+
+            task2:
+              action: std.echo output=<% executions().select($.id) %>
+        """
+
+        auth_ctx.set_ctx(_project_ctx('other-project'))
+
+        wf_service.create_workflows(other_wf_text)
+
+        other_wf_ex = self.engine.start_workflow(
+            'other_wf', wf_input={'secret': 'other-secret'}
+        )
+
+        auth_ctx.set_ctx(_project_ctx('project'))
+
+        wf_service.create_workflows(wf_text)
+
+        wf_ex = self.engine.start_workflow('wf')
+
+        self.await_workflow_error(wf_ex.id)
+
+        with db_api.transaction():
+            t_execs = db_api.get_task_executions(
+                workflow_execution_id=wf_ex.id
+            )
+
+            task1 = self._assert_single_item(t_execs, name='task1')
+            task2 = self._assert_single_item(t_execs, name='task2')
+
+            self.assertEqual([wf_ex.id], task1.published['task1_ids'])
+            self.assertEqual('project', task2.project_id)
+
+            a_ex = self._assert_single_item(
+                db_api.get_action_executions(task_execution_id=task2.id)
+            )
+
+            self.assertEqual({'output': [wf_ex.id]}, a_ex.input)
+
+        auth_ctx.set_ctx(_project_ctx('other-project'))
+
+        self.await_workflow_error(other_wf_ex.id)
