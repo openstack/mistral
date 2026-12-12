@@ -245,10 +245,8 @@ class EngineClient(eng.Engine):
         call = self._client.async_call if async_ else self._client.sync_call
 
         LOG.info(
-            "Send RPC request 'on_action_complete'[action_ex_id=%s, "
-            "result=%s]",
+            "Send RPC request 'on_action_complete'[action_ex_id=%s]",
             action_ex_id,
-            result.cut_repr() if result else None,
         )
 
         return call(
