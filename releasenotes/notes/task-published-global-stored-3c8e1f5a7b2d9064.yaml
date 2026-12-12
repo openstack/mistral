@@ -1,0 +1,15 @@
+---
+security:
+  - |
+    ``GET /v2/tasks/<id>`` no longer evaluates the task's ``publish: global``
+    expressions in the API process. The globally published variables are now
+    stored in the task ``runtime_context`` when the task completes, and the
+    ``published_global`` field returns that stored value. The stored
+    variables are therefore also visible in the ``runtime_context`` field of
+    task responses, including task lists.
+upgrade:
+  - |
+    Tasks completed before the upgrade have no stored global variables, so
+    their ``published_global`` field is no longer returned. The
+    ``published_global`` field of the workflow execution
+    (``GET /v2/executions/<id>``) is not affected.

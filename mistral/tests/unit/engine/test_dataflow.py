@@ -1010,10 +1010,37 @@ class DataFlowEngineTest(engine_test_base.EngineTestCase):
                 data_flow.get_workflow_execution_published_global(wf_ex)
             )
 
+            task1 = self._assert_single_item(
+                wf_ex.task_executions, name='task1'
+            )
+
+        expected = {
+            'global_var1': 'Global value 1',
+            'global_var2': 'Global value 2',
+        }
+
+        self.assertDictEqual(expected, published_global)
         self.assertDictEqual(
-            {'global_var1': 'Global value 1', 'global_var2': 'Global value 2'},
-            published_global,
+            expected,
+            task1.runtime_context[data_flow.PUBLISHED_GLOBAL_KEY],
         )
+
+    @mock.patch.object(data_flow, 'ContextView', mock.Mock(return_value={}))
+    def test_publish_drops_stale_published_global(self):
+        task_ex = mock.Mock(
+            state=states.ERROR,
+            runtime_context={data_flow.PUBLISHED_GLOBAL_KEY: {'a': 1}},
+        )
+        task_ex.name = 'task1'
+        task_ex.workflow_execution = mock.Mock(
+            root_execution_id=None, params={}
+        )
+        task_spec = mock.Mock()
+        task_spec.get_publish.return_value = None
+
+        data_flow.publish_variables(task_ex, task_spec)
+
+        self.assertEqual({}, task_ex.runtime_context)
 
     def test_linear_data_with_input_expressions(self):
         wf_text = """---

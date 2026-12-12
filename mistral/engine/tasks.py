@@ -313,6 +313,7 @@ class Task(object, metaclass=abc.ABCMeta):
                         'retry_task_policy',
                         'timeout_policy',
                         policies._TIMED_OUT_KEY,
+                        data_flow.PUBLISHED_GLOBAL_KEY,
                     ):
                         self.task_ex.runtime_context.pop(key, None)
 

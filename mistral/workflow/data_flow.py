@@ -13,6 +13,8 @@
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
 
+import copy
+
 from oslo_config import cfg
 from oslo_log import log as logging
 from osprofiler import profiler
@@ -28,6 +30,8 @@ from mistral_lib import utils
 
 LOG = logging.getLogger(__name__)
 CONF = cfg.CONF
+
+PUBLISHED_GLOBAL_KEY = 'published_global'
 
 
 class ContextView(dict):
@@ -205,6 +209,9 @@ def publish_variables(task_ex, task_spec):
 
     publish_spec = task_spec.get_publish(task_ex.state)
 
+    if PUBLISHED_GLOBAL_KEY in (task_ex.runtime_context or {}):
+        del task_ex.runtime_context[PUBLISHED_GLOBAL_KEY]
+
     if not publish_spec:
         return
 
@@ -214,12 +221,19 @@ def publish_variables(task_ex, task_spec):
     task_ex.published = expr.evaluate_recursively(branch_vars, expr_ctx)
 
     # Publish global variables.
-    global_vars = publish_spec.get_global()
-
-    utils.merge_dicts(
-        task_ex.workflow_execution.context,
-        expr.evaluate_recursively(global_vars, expr_ctx),
+    global_vars = expr.evaluate_recursively(
+        publish_spec.get_global(), expr_ctx
     )
+
+    if global_vars:
+        if task_ex.runtime_context is None:
+            task_ex.runtime_context = {}
+
+        task_ex.runtime_context[PUBLISHED_GLOBAL_KEY] = copy.deepcopy(
+            global_vars
+        )
+
+    utils.merge_dicts(task_ex.workflow_execution.context, global_vars)
 
     # TODO(rakhmerov):
     # 1. Publish atomic variables.

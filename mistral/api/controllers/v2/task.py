@@ -31,7 +31,6 @@ from mistral import context
 from mistral.db.v2 import api as db_api
 from mistral.db.v2.sqlalchemy import models as db_models
 from mistral import exceptions as exc
-from mistral import expressions as expr
 from mistral.lang import parser as spec_parser
 from mistral.rpc import clients as rpc
 from mistral.utils import filter_utils
@@ -68,50 +67,16 @@ def _get_task_execution(id, fields=()):
     with db_api.transaction():
         task_ex = db_api.get_task_execution(id, fields=fields)
 
-        rest_utils.load_deferred_fields(task_ex, ['workflow_execution'])
-        rest_utils.load_deferred_fields(
-            task_ex.workflow_execution,
-            ['context', 'input', 'params', 'root_execution'],
-        )
-
-        rest_utils.load_deferred_fields(
-            task_ex.workflow_execution.root_execution, ['params']
-        )
-
         return _get_task_resource_with_result(task_ex, fields), task_ex
 
 
-def get_published_global(task_ex, wf_ex=None):
-    if task_ex.state not in [states.SUCCESS, states.ERROR]:
-        return
-
-    if wf_ex is None:
-        wf_ex = task_ex.workflow_execution
-
-    expr_ctx = data_flow.ContextView(
-        data_flow.get_current_task_dict(task_ex),
-        task_ex.in_context,
-        data_flow.get_workflow_environment_dict(wf_ex),
-        wf_ex.context,
-        wf_ex.input,
+def _task_with_published_global(task, task_ex):
+    published_global = (task_ex.runtime_context or {}).get(
+        data_flow.PUBLISHED_GLOBAL_KEY
     )
 
-    task_spec = spec_parser.get_task_spec(task_ex.spec)
-    publish_spec = task_spec.get_publish(task_ex.state)
-
-    if not publish_spec:
-        return
-
-    global_vars = publish_spec.get_global()
-
-    return expr.evaluate_recursively(global_vars, expr_ctx)
-
-
-def _task_with_published_global(task, task_ex):
-    published_global_vars = get_published_global(task_ex)
-
-    if published_global_vars:
-        task.published_global = published_global_vars
+    if published_global:
+        task.published_global = published_global
 
     return task
 

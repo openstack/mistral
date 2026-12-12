@@ -24,6 +24,7 @@ import sqlalchemy as sa
 from mistral.db.v2 import api as db_api
 from mistral.db.v2.sqlalchemy import models
 from mistral import exceptions as exc
+from mistral import expressions as expr
 from mistral.rpc import clients as rpc
 from mistral.tests.unit.api import base
 from mistral.workflow import data_flow
@@ -122,6 +123,16 @@ ERROR_TASK_EX['state'] = 'ERROR'
 ERROR_ITEMS_TASK_EX = copy.deepcopy(WITH_ITEMS_TASK_EX)
 ERROR_ITEMS_TASK_EX['state'] = 'ERROR'
 
+PUBLISH_GLOBAL_TASK_EX = copy.deepcopy(TASK_EX)
+PUBLISH_GLOBAL_TASK_EX['state'] = states.SUCCESS
+PUBLISH_GLOBAL_TASK_EX['spec'] = {
+    'type': 'direct',
+    'version': '2.0',
+    'name': 'task',
+    'action': 'std.noop',
+    'publish': {'global': {'my_var': '<% $.foo %>'}},
+}
+
 RERUN_TASK = {'id': '123', 'state': 'RUNNING'}
 
 SKIP_TASK = {'id': '123', 'state': 'SKIPPED'}
@@ -150,6 +161,34 @@ class TestTasksController(base.APITest):
 
         self.assertEqual(200, resp.status_int)
         self.assertDictEqual(TASK, resp.json)
+
+    @mock.patch.object(expr, 'evaluate_recursively')
+    @mock.patch.object(db_api, 'get_task_execution')
+    def test_get_published_global_is_not_evaluated(self, mocked_get, eval_m):
+        task_ex = copy.deepcopy(PUBLISH_GLOBAL_TASK_EX)
+        task_ex.runtime_context = dict(
+            RUNTIME_CONTEXT, published_global={'my_var': 'stored'}
+        )
+        mocked_get.return_value = task_ex
+
+        resp = self.app.get('/v2/tasks/123')
+
+        self.assertEqual(200, resp.status_int)
+        self.assertEqual(
+            {'my_var': 'stored'}, json.loads(resp.json['published_global'])
+        )
+        eval_m.assert_not_called()
+
+    @mock.patch.object(expr, 'evaluate_recursively')
+    @mock.patch.object(db_api, 'get_task_execution')
+    def test_get_published_global_not_stored(self, mocked_get, eval_m):
+        mocked_get.return_value = copy.deepcopy(PUBLISH_GLOBAL_TASK_EX)
+
+        resp = self.app.get('/v2/tasks/123')
+
+        self.assertEqual(200, resp.status_int)
+        self.assertNotIn('published_global', resp.json)
+        eval_m.assert_not_called()
 
     @mock.patch('mistral.db.v2.api.get_task_execution')
     def test_get_with_fields_filter(self, mocked_get):
