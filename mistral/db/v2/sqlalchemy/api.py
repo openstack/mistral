@@ -1699,7 +1699,8 @@ def delete_scheduled_job(id, session=None):
         raise exc.DBEntityNotFoundError("Scheduled job not found [id=%s]" % id)
 
 
-def get_scheduled_jobs(**kwargs):
+@b.session_aware()
+def get_scheduled_jobs(session=None, **kwargs):
     return _get_collection(model=models.ScheduledJob, **kwargs)
 
 
@@ -1708,7 +1709,8 @@ def delete_scheduled_jobs(session=None, **kwargs):
     return _delete_all(models.ScheduledJob, **kwargs)
 
 
-def get_scheduled_jobs_count(**kwargs):
+@b.session_aware()
+def get_scheduled_jobs_count(session=None, **kwargs):
     return _get_count(model=models.ScheduledJob, **kwargs)
 
 
