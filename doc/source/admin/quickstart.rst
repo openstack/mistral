@@ -69,9 +69,9 @@ To learn more about the Mistral Workflows and what you can do, read the
 Upload the workflow
 -------------------
 
-Use the *Mistral CLI* to create the workflow::
+Use the *OpenStack client* to create the workflow::
 
-    $ mistral workflow-create <workflow.yaml>
+    $ openstack workflow create <workflow.yaml>
 
 The output should look similar to this::
 
@@ -85,10 +85,10 @@ The output should look similar to this::
 Run the workflow and check the result
 -------------------------------------
 
-Use the *Mistral CLI* to start the new workflow, passing in a list of names
+Use the *OpenStack client* to start the new workflow, passing in a list of names
 as JSON::
 
-    $ mistral execution-create my_workflow '{"names": ["John", "Mistral", "Ivan", "Crystal"]}'
+    $ openstack workflow execution create my_workflow '{"names": ["John", "Mistral", "Ivan", "Crystal"]}'
 
 Make sure the output is like the following::
 
@@ -111,7 +111,7 @@ Make sure the output is like the following::
 After a moment, check the status of the workflow execution (replace the
 example execution id with the ID output above)::
 
-    $ mistral execution-get 49213eb5-196c-421f-b436-775849b55040
+    $ openstack workflow execution show 49213eb5-196c-421f-b436-775849b55040
 
     +--------------------+--------------------------------------+
     | Field              | Value                                |
@@ -131,7 +131,7 @@ example execution id with the ID output above)::
 
 The status of each **task** also can be checked::
 
-    $ mistral task-list 49213eb5-196c-421f-b436-775849b55040
+    $ openstack task execution list 49213eb5-196c-421f-b436-775849b55040
 
     +--------------------------------------+-------+---------------+--------------------+--------------------------------------+---------+------------+---------------------+---------------------+
     | ID                                   | Name  | Workflow name | Workflow namespace | Execution ID                         | State   | State info | Created at          | Updated at          |
@@ -142,7 +142,7 @@ The status of each **task** also can be checked::
 
 Check the result of task *'task1'*::
 
-    $ mistral task-get-result f639e7a9-9609-468e-aa08-7650e1472efe
+    $ openstack task execution result show f639e7a9-9609-468e-aa08-7650e1472efe
 
     [
         "John",
@@ -154,7 +154,7 @@ Check the result of task *'task1'*::
 If needed, we can go deeper and look at a list of the results of the
 **action_executions** of a single task::
 
-    $ mistral action-execution-list f639e7a9-9609-468e-aa08-7650e1472efe
+    $ openstack action execution list f639e7a9-9609-468e-aa08-7650e1472efe
 
     +--------------------------------------+----------+---------------+--------------------+-----------+--------------------------------------+---------+----------+---------------------+---------------------+
     | ID                                   | Name     | Workflow name | Workflow namespace | Task name | Task ID                              | State   | Accepted | Created at          | Updated at          |
@@ -167,7 +167,8 @@ If needed, we can go deeper and look at a list of the results of the
 
 Check the result of the first **action_execution**::
 
-    $ mistral action-execution-get-output 4e0a60be-04df-42d7-aa59-5107e599d079
+    $ openstack action execution output show \
+        4e0a60be-04df-42d7-aa59-5107e599d079
 
     {
         "result": "John"

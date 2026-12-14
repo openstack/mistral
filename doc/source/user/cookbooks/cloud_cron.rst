@@ -120,7 +120,7 @@ in any convenient text editor:
     ---
     version: '2.0'
 
-    upgrade_kernel:
+    update_kernel:
       input:
         - username: ubuntu
         - private_key_filename
@@ -161,7 +161,7 @@ just by running:
 
 .. code-block:: bash
 
-    $ mistral run-action nova.servers_get '{"server": "<server-id>"}'
+    $ openstack action execution run nova.servers_get '{"server": "<server-id>"}'
 
 It’s worth noting that since in Mistral a result of a task is a result
 of its action (or workflow) we use special task property “keep-result”
@@ -218,7 +218,7 @@ now would look like:
    ---
    version: '2.0'
 
-   upgrade_kernel:
+   update_kernel:
      input:
        - username: ubuntu
        - private_key_filename
@@ -269,12 +269,13 @@ It’s expected that “email_info” is a data structure that consists of field
 Uploading workflow to Mistral
 =============================
 
-Assuming we have installed Mistral client we can upload this workflow to
-Mistral with the command:
+Assuming we have installed the OpenStack client and the Mistral client plugin
+(python-mistralclient) we can upload this workflow to Mistral with the
+command:
 
 .. code-block:: bash
 
-    $ mistral workflow-create update_kernel.yaml
+    $ openstack workflow create update_kernel.yaml
 
 Normal output of this command (and most others) shows a table with a newly
 uploaded workflow. It may look like:
@@ -284,32 +285,32 @@ uploaded workflow. It may look like:
  +----------------+--------+------------------------------+----------------------------+------------+
  | Name           | Tags   | Input                        | Created at                 | Updated at |
  +----------------+--------+------------------------------+----------------------------+------------+
- | upgrade_kernel | <none> | username=ubuntu, private_... | 2015-10-19 10:32:27        | None       |
+ | update_kernel  | <none> | username=ubuntu, private_... | 2015-10-19 10:32:27        | None       |
  +----------------+--------+------------------------------+----------------------------+------------+
 
 NOTE: In order to print all available workflows run:
 
 .. code-block:: bash
 
-    $ mistral workflow-list
+    $ openstack workflow list
 
 Running the workflow
 ====================
 
-Now once Mistral knows about workflow “upgrade_kernel” we can start it by
+Now once Mistral knows about workflow “update_kernel” we can start it by
 running:
 
 .. code-block:: bash
 
-    $ mistral execution-create upgrade_kernel input.json
+    $ openstack workflow execution create update_kernel input.json
 
 File input.json should contain a workflow input data in JSON such as:
 
 .. code-block:: rest
 
     {
-        “private_key_filename”: “my_key.pem”,
-        “gateway_host”: “172.16.74.8”
+        "private_key_filename": "my_key.pem",
+        "gateway_host": "172.16.74.8"
     }
 
 Configuring a Cron Trigger
@@ -320,13 +321,13 @@ trigger:
 
 .. code-block:: bash
 
-    $ mistral cron-trigger-create update_kernel_weekly update_kernel --pattern “0 2 * * mon”
+    $ openstack cron trigger create update_kernel_weekly update_kernel --pattern "0 2 * * mon"
 
 In order to print all active cron triggers run:
 
 .. code-block:: bash
 
-    $ mistral cron-trigger-list
+    $ openstack cron trigger list
 
 From now on the workflow we created will be started every Monday at 2.00 am
 and it will be updating Linux kernel on all servers in a tenant we logged in.
@@ -341,4 +342,4 @@ trigger:
 
 .. code-block:: bash
 
-    $ mistral cron-trigger-delete update_kernel_weekly
+    $ openstack cron trigger delete update_kernel_weekly

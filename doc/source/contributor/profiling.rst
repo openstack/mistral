@@ -218,13 +218,14 @@ Triggering Profiling Sessions
 
 Once Mistral is configured like explained above, in order to start a
 profiling session we need to make a user request to Mistral that we
-want to analyse but adding one property to it. The name of the property
-is 'profile' and it needs to be set to the value of the 'hmac_keys'
-property from the main configuration file.
+want to analyse but adding one property to it. With the OpenStack client
+this is the global ``--os-profile`` option (or the ``OS_PROFILE``
+environment variable), and it needs to be set to the value of the
+'hmac_keys' property from the main configuration file.
 
 .. code-block:: bash
 
-    $ mistral execution-create my_slow_workflow --profile secret_word
+    $ openstack --os-profile secret_word workflow execution create my_slow_workflow
 
 Profiling Session Result
 ------------------------
