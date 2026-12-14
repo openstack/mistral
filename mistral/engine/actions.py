@@ -218,14 +218,14 @@ class Action(object, metaclass=abc.ABCMeta):
             self.task_ex.action_executions.append(self.action_ex)
 
     @profiler.trace('action-log-result', hide_args=True)
-    def _log_result(self, prev_state, result):
+    def _log_result(self, prev_state):
         state = self.action_ex.state
 
         if prev_state != state:
             wf_trace.info(
                 None,
                 "Action '%s' (%s)(task_name=%s, "
-                "task_ex_id=%s) [%s -> %s, %s]"
+                "task_ex_id=%s) [%s -> %s]"
                 % (
                     self.action_ex.name,
                     self.action_ex.id,
@@ -233,7 +233,6 @@ class Action(object, metaclass=abc.ABCMeta):
                     self.task_ex.id if self.task_ex else None,
                     prev_state,
                     state,
-                    result.cut_repr(),
                 ),
             )
 
@@ -265,7 +264,7 @@ class RegularAction(Action):
         self.action_ex.output = converted_result.to_dict()
         self.action_ex.accepted = True
 
-        self._log_result(prev_state, result)
+        self._log_result(prev_state)
 
     @profiler.trace('action-schedule', hide_args=True)
     def schedule(

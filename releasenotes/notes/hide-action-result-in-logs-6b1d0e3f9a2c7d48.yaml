@@ -1,0 +1,20 @@
+---
+security:
+  - |
+    Action results and task and workflow ``state_info`` are no longer
+    logged at INFO by the engine RPC client and the workflow trace. They
+    could contain credentials or HTTP response bodies, for example the body
+    of a failed ``std.http`` call, under key names that are not masked,
+    even with ``[action_logging] hide_response_body`` set. Only ids and
+    state changes are logged now.
+upgrade:
+  - |
+    The workflow trace log (the logger named by the
+    ``workflow_trace_log_name`` option) no longer
+    includes the action result in action state change messages, nor the
+    ``msg=`` part with the task or workflow ``state_info`` in task and
+    workflow state change messages. Tools that parse these messages must
+    be updated. The action output and the task and workflow
+    ``state_info`` are still stored in the database and available through
+    the API, for example with ``openstack workflow execution show`` or
+    ``openstack task execution show``.
