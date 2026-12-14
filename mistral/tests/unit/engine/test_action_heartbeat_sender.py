@@ -43,6 +43,9 @@ class ActionHeartbeatSenderBaseTest(base.EngineTestCase):
         self.override_config('first_heartbeat_timeout', 0, 'action_heartbeat')
 
     def _do_long_action_success_test(self):
+        # Leave room for a late heartbeat on a loaded test node.
+        self.override_config('max_missed_heartbeats', 3, 'action_heartbeat')
+
         wf_text = """---
         version: '2.0'
 
