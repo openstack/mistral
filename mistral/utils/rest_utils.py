@@ -76,17 +76,25 @@ def wrap_pecan_controller_exception(func):
             return webob.Response(
                 status=e.http_code,
                 content_type='application/json',
-                body=json.dumps(dict(faultstring=str(e))),
+                body=json.dumps(_fault(e.http_code, str(e))),
                 charset='UTF-8',
             )
 
     return wrapped
 
 
+def _fault(status_code, msg):
+    return {
+        'faultcode': 'Client' if status_code < 500 else 'Server',
+        'faultstring': msg,
+        'debuginfo': None,
+    }
+
+
 def abort(status_code, msg, headers=None):
     """Abort the request outside of a wrapped controller method."""
     pecan.abort(
-        status_code, msg, headers=headers, json_body=dict(faultstring=msg)
+        status_code, msg, headers=headers, json_body=_fault(status_code, msg)
     )
 
 

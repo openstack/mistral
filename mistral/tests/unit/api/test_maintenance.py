@@ -45,6 +45,7 @@ class TestMaintenanceController(base.APITest):
         resp = self.app.get('/maintenance', expect_errors=True)
 
         self.assertEqual(403, resp.status_int)
+        self.assertEqual('Client', resp.json['faultcode'])
         # The maintenance state must not have been read.
         self.assertFalse(mock_get.called)
 
