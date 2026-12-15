@@ -12,11 +12,19 @@ or ``mistral-standalone`` instead.
 Installation
 ------------
 
-To install ``mistral`` and ``openstack`` via ``pip``:
+To install ``openstack``, ``mistral-standalone`` and the deprecated
+``mistral`` command via ``pip``:
 
 .. code-block:: console
 
     $ pip install python-mistralclient python-openstackclient
+
+``mistral-standalone`` needs a python-mistralclient release newer than 6.4.0.
+Until then, install python-mistralclient from source:
+
+.. code-block:: console
+
+    $ pip install git+https://opendev.org/openstack/python-mistralclient
 
 See here for more info about `OpenStackClient
 <https://docs.openstack.org/python-openstackclient/latest/>`_.
@@ -51,21 +59,6 @@ Then detailed help output can be requested for an individual command.
 .. code-block:: console
 
     $ openstack help workflow execution create
-    usage: openstack workflow execution create [-h]
-                                               [-f {json,shell,table,value,yaml}]
-                                               [-c COLUMN] [--max-width <integer>]
-                                               [--print-empty] [--noindent]
-                                               [--prefix PREFIX] [-d DESCRIPTION]
-                                               workflow_identifier
-                                               [workflow_input] [params]
-
-    Create new execution.
-
-    positional arguments:
-      workflow_identifier   Workflow ID or name. Workflow name will be deprecated
-                            since Mitaka.
-      workflow_input        Workflow input
-      params                Workflow additional parameters
 
 Deprecated ``mistral`` Command
 ------------------------------
@@ -91,15 +84,3 @@ It can also be used with the name of a sub-command.
 .. code-block:: console
 
     $ mistral help execution-create
-    usage: mistral execution-create [-h] [-f {json,shell,table,value,yaml}]
-                                    [-c COLUMN] [--max-width <integer>]
-                                    [--print-empty] [--noindent] [--prefix PREFIX]
-                                    [-d DESCRIPTION]
-                                    workflow_identifier [workflow_input] [params]
-
-    Create new execution.
-
-    positional arguments:
-      workflow_identifier   Workflow ID or name. Workflow name will be deprecated
-                            since Mitaka.
-    ...
