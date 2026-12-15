@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    Updating a dynamic action without ``class_name`` no longer overwrites
+    its class name. Depending on the database, it failed with
+    ``500 Internal Server Error`` or stored the string ``Unset``.

@@ -130,6 +130,14 @@ class TestDynamicActionsController(base.APITest):
         self.assertEqual('dummy_action', dyn_action['name'])
         self.assertEqual('NewDummyAction', dyn_action['class_name'])
 
+        resp = self.app.put_json(
+            '/v2/dynamic_actions', {'name': 'dummy_action', 'scope': 'public'}
+        )
+
+        self.assertEqual(200, resp.status_int)
+        self.assertEqual('public', resp.json['scope'])
+        self.assertEqual('NewDummyAction', resp.json['class_name'])
+
     def test_get(self):
         self._create_dynamic_action()
 

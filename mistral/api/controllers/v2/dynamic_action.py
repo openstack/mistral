@@ -103,7 +103,10 @@ class DynamicActionsController(rest.RestController, hooks.HookController):
         if not dyn_action.id and not dyn_action.name:
             raise exc.InputException("Either 'name' or 'id' must be provided.")
 
-        values = {'class_name': dyn_action.class_name}
+        values = {}
+
+        if dyn_action.class_name:
+            values['class_name'] = dyn_action.class_name
 
         if dyn_action.scope:
             values['scope'] = dyn_action.scope
