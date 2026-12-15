@@ -203,7 +203,11 @@ def build_report(wf_ex_id, filters):
 class ExecutionReportController(rest.RestController):
     @rest_utils.wrap_wsme_controller_exception
     @wsme_pecan.wsexpose(
-        resources.ExecutionReport, types.uuid, bool, int, bool
+        resources.ExecutionReport,
+        types.uuid,
+        types.boolean,
+        int,
+        types.boolean,
     )
     def get(
         self,

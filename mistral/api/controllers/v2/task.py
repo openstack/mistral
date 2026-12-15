@@ -245,10 +245,10 @@ class TasksController(rest.RestController):
         wtypes.text,
         wtypes.text,
         types.jsontype,
-        bool,
+        types.boolean,
         wtypes.text,
         wtypes.text,
-        bool,
+        types.boolean,
         types.jsontype,
     )
     def get_all(
@@ -458,10 +458,10 @@ class ExecutionTasksController(rest.RestController):
         wtypes.text,
         wtypes.text,
         types.jsontype,
-        bool,
+        types.boolean,
         wtypes.text,
         wtypes.text,
-        bool,
+        types.boolean,
         types.jsontype,
     )
     def get_all(

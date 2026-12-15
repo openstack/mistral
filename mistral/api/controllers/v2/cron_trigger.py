@@ -128,7 +128,7 @@ class CronTriggersController(rest.RestController):
         wtypes.text,
         wtypes.text,
         types.uuid,
-        bool,
+        types.boolean,
     )
     def get_all(
         self,

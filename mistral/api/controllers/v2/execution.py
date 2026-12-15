@@ -332,7 +332,7 @@ class ExecutionsController(rest.RestController):
         return resources.Execution.from_dict(result)
 
     @rest_utils.wrap_wsme_controller_exception
-    @wsme_pecan.wsexpose(None, wtypes.text, bool, status_code=204)
+    @wsme_pecan.wsexpose(None, wtypes.text, types.boolean, status_code=204)
     def delete(self, id, force=False):
         """Delete the specified Execution.
 
@@ -383,9 +383,9 @@ class ExecutionsController(rest.RestController):
         types.jsontype,
         wtypes.text,
         wtypes.text,
-        bool,
+        types.boolean,
         types.uuid,
-        bool,
+        types.boolean,
         types.list,
     )
     def get_all(

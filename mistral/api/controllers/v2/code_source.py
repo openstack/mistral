@@ -127,7 +127,7 @@ class CodeSourcesController(rest.RestController, hooks.HookController):
         types.uuid,
         wtypes.text,
         wtypes.text,
-        bool,
+        types.boolean,
         wtypes.text,
     )
     def get_all(

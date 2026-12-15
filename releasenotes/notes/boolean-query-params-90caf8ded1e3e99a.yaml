@@ -1,0 +1,9 @@
+---
+fixes:
+  - |
+    Boolean query parameters such as ``all_projects``, ``include_output``,
+    ``force`` or the ``accepted`` filter now handle ``false``. Before, any
+    non-empty value, including ``false``, was read as true: for example
+    ``DELETE /v2/executions/{id}?force=false`` deleted a running execution.
+    They also accept the ``eq:`` and ``neq:`` filter prefixes. An invalid
+    value now returns ``400 Bad Request``.

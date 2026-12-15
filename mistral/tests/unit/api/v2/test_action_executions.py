@@ -585,6 +585,32 @@ class TestActionExecutionsController(base.APITest):
 
         self.assertEqual(200, resp.status_int)
 
+    @mock.patch.object(db_api, 'get_action_execution', MOCK_ACTION)
+    @mock.patch.object(db_api, 'get_action_executions')
+    def test_get_all_boolean_filter_next_link(self, mock_get_all):
+        action_ex = ACTION_EX_DB.get_clone()
+        action_ex.id = '6c9e1f6b-0bcb-4d0a-9f3d-1d1a1a1a1a1a'
+        mock_get_all.return_value = [action_ex]
+
+        resp = self.app.get('/v2/action_executions?accepted=false&limit=1')
+        next_link = resp.json['next']
+
+        self.assertIn('accepted=eq:False', next_link)
+
+        for url in (next_link, '/v2/action_executions?accepted=neq:true'):
+            resp = self.app.get(url)
+
+            self.assertEqual(200, resp.status_int)
+            self.assertEqual(
+                {'eq': False}, mock_get_all.call_args[1]['accepted']
+            )
+
+        resp = self.app.get(
+            '/v2/action_executions?accepted=gt:true', expect_errors=True
+        )
+
+        self.assertEqual(400, resp.status_int)
+
     @mock.patch.object(db_api, 'get_action_executions')
     def test_get_all_operational_error(self, mocked_get_all):
         mocked_get_all.side_effect = [
@@ -606,16 +632,25 @@ class TestActionExecutionsController(base.APITest):
         rest_utils, 'get_all', return_value=resources.ActionExecutions()
     )
     def test_get_all_without_output(self, mock_get_all):
-        resp = self.app.get('/v2/action_executions')
+        for query in ('', '?include_output=false&accepted=false'):
+            resp = self.app.get('/v2/action_executions%s' % query)
 
-        args, kwargs = mock_get_all.call_args
-        resource_function = kwargs['resource_function']
+            args, kwargs = mock_get_all.call_args
+            resource_function = kwargs['resource_function']
 
-        self.assertEqual(200, resp.status_int)
-        self.assertEqual(
-            action_execution._get_action_execution_resource_for_list,
-            resource_function,
+            self.assertEqual(200, resp.status_int)
+            self.assertEqual(
+                action_execution._get_action_execution_resource_for_list,
+                resource_function,
+            )
+
+        self.assertEqual({'eq': False}, kwargs['accepted'])
+
+        resp = self.app.get(
+            '/v2/action_executions?include_output=bogus', expect_errors=True
         )
+
+        self.assertEqual(400, resp.status_int)
 
     @mock.patch.object(
         rest_utils, 'get_all', return_value=resources.ActionExecutions()

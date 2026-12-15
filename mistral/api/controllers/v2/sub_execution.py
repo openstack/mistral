@@ -91,7 +91,9 @@ def _get_sub_executions(origin, id, filters):
 
 class SubExecutionsController(rest.RestController):
     @rest_utils.wrap_wsme_controller_exception
-    @wsme_pecan.wsexpose(resources.Executions, types.uuid, bool, int, bool)
+    @wsme_pecan.wsexpose(
+        resources.Executions, types.uuid, types.boolean, int, types.boolean
+    )
     def get(self, id, errors_only=False, max_depth=-1, include_output=False):
         """Return workflow execution report.
 

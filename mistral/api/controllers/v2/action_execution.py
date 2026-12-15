@@ -255,12 +255,12 @@ class ActionExecutionsController(rest.RestController):
         types.uuid,
         wtypes.text,
         wtypes.text,
-        bool,
+        types.boolean,
         types.jsontype,
         types.jsontype,
         types.jsontype,
         wtypes.text,
-        bool,
+        types.boolean,
     )
     def get_all(
         self,
@@ -418,12 +418,12 @@ class TasksActionExecutionController(rest.RestController):
         wtypes.text,
         wtypes.text,
         wtypes.text,
-        bool,
+        types.boolean,
         types.jsontype,
         types.jsontype,
         types.jsontype,
         wtypes.text,
-        bool,
+        types.boolean,
     )
     def get_all(
         self,

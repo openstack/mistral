@@ -14,6 +14,7 @@
 import json
 
 from mistral.utils import filter_utils
+from oslo_utils import strutils
 from oslo_utils import uuidutils
 from wsme import types as wtypes
 
@@ -88,6 +89,37 @@ class UuidType(wtypes.UserType):
         return UuidType.validate(value) if value is not None else None
 
 
+class BooleanType(wtypes.UserType):
+    """WSME converts a bool query parameter with bool(), so 'false' is True."""
+
+    basetype = wtypes.text
+    name = 'boolean'
+
+    @staticmethod
+    def validate(value):
+        if not value:
+            return False
+
+        f_type, flag = filter_utils.extract_filter_type_and_value(value)
+
+        if f_type not in (filter_utils.EQUALS, filter_utils.NOT_EQUAL):
+            raise exc.InputException(
+                "Invalid boolean filter '%s', only eq and neq are supported"
+                % value
+            )
+
+        try:
+            flag = strutils.bool_from_string(flag, strict=True)
+        except ValueError as e:
+            raise exc.InputException(str(e))
+
+        return flag if f_type == filter_utils.EQUALS else not flag
+
+    @staticmethod
+    def frombasetype(value):
+        return BooleanType.validate(value) if value is not None else None
+
+
 class JsonType(wtypes.UserType):
     """A simple JSON type."""
 
@@ -121,4 +153,5 @@ class JsonType(wtypes.UserType):
 uuid = UuidType()
 list = ListType()
 uniquelist = UniqueListType()
+boolean = BooleanType()
 jsontype = JsonType()

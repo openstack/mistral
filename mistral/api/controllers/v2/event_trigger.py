@@ -165,7 +165,7 @@ class EventTriggersController(rest.RestController):
         wtypes.text,
         wtypes.text,
         wtypes.text,
-        bool,
+        types.boolean,
     )
     def get_all(
         self,

@@ -739,15 +739,18 @@ class TestExecutionsController(base.APITest):
         mock.MagicMock(return_value=(states.RUNNING,)),
     )
     def test_delete_running_execution(self):
-        resp = self.app.delete('/v2/executions/123', expect_errors=True)
+        for query in ('', '?force=false', '?force='):
+            resp = self.app.delete(
+                '/v2/executions/123%s' % query, expect_errors=True
+            )
 
-        self.assertEqual(403, resp.status_int)
-        self.assertIn(
-            "Only completed executions can be deleted. "
-            "Use --force to override this. "
-            "Execution 123 is in RUNNING state",
-            resp.body.decode(),
-        )
+            self.assertEqual(403, resp.status_int)
+            self.assertIn(
+                "Only completed executions can be deleted. "
+                "Use --force to override this. "
+                "Execution 123 is in RUNNING state",
+                resp.body.decode(),
+            )
 
     @mock.patch.object(
         db_api,
