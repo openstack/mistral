@@ -71,6 +71,11 @@ and waits for their running tasks to finish: the returned status is
 ``PAUSING`` until they are done, then ``PAUSED``. Setting ``RUNNING``
 resumes the executions.
 
+The pause is run by a scheduled job. The API process doesn't run a
+scheduler, so an engine picks up the job only after ``[scheduler]
+pickup_job_after`` (60 seconds by default): the status can stay
+``PAUSING`` for that long.
+
 While the status is not ``RUNNING``, the API refuses requests other than
 ``GET`` with ``423 Locked``. The exceptions are this endpoint, cancelling a
 workflow execution, and, while ``PAUSING``, completing an action execution.
