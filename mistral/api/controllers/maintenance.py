@@ -12,6 +12,7 @@
 
 import pecan
 from pecan import rest
+import wsme
 import wsmeext.pecan as wsme_pecan
 
 from mistral.api import access_control as acl
@@ -25,7 +26,7 @@ from mistral.utils import rest_utils
 class Maintenance(resource.Resource):
     """Maintenance resource."""
 
-    status = str
+    status = wsme.wsattr(str, mandatory=True)
 
     @classmethod
     def sample(cls):

@@ -78,12 +78,16 @@ class TestMaintenanceController(base.APITest):
 
         # PAUSING is only an intermediate status and can not be set, and
         # unknown statuses are refused: both are client errors.
-        for status in ('PAUSING', 'UNKNOWN'):
-            resp = self.app.put_json(
-                '/maintenance', {'status': status}, expect_errors=True
-            )
+        for body in (
+            {'status': 'PAUSING'},
+            {'status': 'UNKNOWN'},
+            {},
+            {'status': None},
+        ):
+            resp = self.app.put_json('/maintenance', body, expect_errors=True)
 
             self.assertEqual(400, resp.status_int)
+            self.assertNotIn('Unset', resp.json['faultstring'])
 
     @mock.patch('mistral.db.v2.api.get_maintenance_status')
     def test_request_refused_in_maintenance(self, mock_get):
