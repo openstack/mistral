@@ -57,6 +57,10 @@ directory.
     [pecan]
     auth_enable = False
 
+   Every API request then acts as admin, including on admin-only APIs such
+   as code sources, dynamic actions and ``/maintenance``. Do not expose such
+   an API to untrusted networks.
+
 #. **If your workflows run longer than the Keystone token lifetime**, enable
    trusts for workflow executions::
 

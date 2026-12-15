@@ -2,19 +2,27 @@
 Debugging and Testing
 =====================
 
-To debug using a local engine and executor without dependencies such as
-RabbitMQ, make sure your ``/etc/mistral/mistral.conf`` has the following
-settings::
+``mistral-server`` (``mistral/cmd/launch.py``) runs each component (API,
+engine, executor, ...) in its own child process, so the components need a
+real message broker to talk to each other, even with ``--server all``. To
+debug locally, run a RabbitMQ server on your machine and make sure your
+``/etc/mistral/mistral.conf`` has the following settings::
 
   [DEFAULT]
-  rpc_backend = fake
+  transport_url = rabbit://guest:guest@localhost:5672/
 
   [pecan]
   auth_enable = False
 
 and run the following command in *pdb*, *PyDev* or *PyCharm*::
 
-  mistral/cmd/launch.py --server all --config-file /etc/mistral/mistral.conf --use-debugger
+  mistral/cmd/launch.py --server all --config-file /etc/mistral/mistral.conf
+
+To debug a single component, start it alone with ``--server`` (for example
+``--server engine``) under the debugger, and the other components in another
+shell. As the code runs in child processes, the debugger must follow them:
+in PyCharm, enable Settings -> Build, Execution, Deployment -> Python
+Debugger -> Attach to subprocess automatically while debugging.
 
 .. note::
 
