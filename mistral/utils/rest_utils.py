@@ -22,10 +22,12 @@ from oslo_config import cfg
 from oslo_db import exception as db_exc
 from oslo_log import log as logging
 import pecan
+from pecan import hooks
 import sqlalchemy as sa
 from sqlalchemy.orm import exc as sa_exc
 import tenacity
 import webob
+from webob import exc as webob_exc
 from wsme import exc as wsme_exc
 
 
@@ -93,9 +95,23 @@ def _fault(status_code, msg):
 
 def abort(status_code, msg, headers=None):
     """Abort the request outside of a wrapped controller method."""
-    pecan.abort(
-        status_code, msg, headers=headers, json_body=_fault(status_code, msg)
-    )
+    pecan.abort(status_code, msg, headers=headers)
+
+
+class FaultHook(hooks.PecanHook):
+    """Returns the pecan HTTP errors in the faultstring format."""
+
+    def on_error(self, state, e):
+        if isinstance(e, webob_exc.HTTPError):
+            msg = e.detail or e.explanation
+
+            if msg == webob_exc.HTTPClientError.explanation:
+                msg = e.title
+
+            e.content_type = 'application/json'
+            e.body = json.dumps(_fault(e.status_int, msg)).encode()
+
+            return e
 
 
 def clamp_limit(limit):

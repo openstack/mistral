@@ -1,0 +1,8 @@
+---
+fixes:
+  - |
+    Errors raised outside of the API controllers, such as ``404 Not Found``
+    for an unknown URL, ``405 Method Not Allowed`` or the maintenance
+    ``423 Locked``, now always return a JSON body with ``faultcode`` and
+    ``faultstring``, like other API errors. Before, they returned an HTML
+    page, or another JSON format when the client asked for JSON.

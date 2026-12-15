@@ -28,6 +28,7 @@ from mistral import config as m_config
 from mistral import context as ctx
 from mistral.rpc import base as rpc
 from mistral.services import periodic
+from mistral.utils import rest_utils
 
 LOG = logging.getLogger(__name__)
 
@@ -97,6 +98,7 @@ def setup_app(config=None):
     app = pecan.make_app(
         app_conf.pop('root'),
         hooks=lambda: [
+            rest_utils.FaultHook(),
             request_body.RejectXMLHook(),
             ctx.AuthHook(),
             maintenance.MaintenanceHook(),
