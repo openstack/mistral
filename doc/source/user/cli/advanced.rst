@@ -105,6 +105,19 @@ keystone2.example.com.
 For a Mistral deployed without Keystone, use ``mistral-standalone`` with the
 same ``OS_TARGET_*`` parameters, see the special case below.
 
+The deprecated ``mistral`` command uses older names for some of these
+options. The other options keep the same name:
+
+============================  ============================
+``mistral``                   ``openstack`` and
+                              ``mistral-standalone``
+============================  ============================
+``--os-target-tenant-name``   ``--os-target-project-name``
+``--os-target-tenant-id``     ``--os-target-project-id``
+``--os-target-auth-token``    ``--os-target-token``
+``--target_insecure``         ``--os-target-insecure``
+============================  ============================
+
 Ownership of and access to Mistral resources (workflows, executions,
 environments, ...) always follow the `OS_*` identity. The `OS_TARGET_*`
 credentials are only handed to the OpenStack actions run on the external
