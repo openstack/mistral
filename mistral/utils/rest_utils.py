@@ -83,9 +83,11 @@ def wrap_pecan_controller_exception(func):
     return wrapped
 
 
-def abort(status_code, msg):
+def abort(status_code, msg, headers=None):
     """Abort the request outside of a wrapped controller method."""
-    pecan.abort(status_code, msg, json_body=dict(faultstring=msg))
+    pecan.abort(
+        status_code, msg, headers=headers, json_body=dict(faultstring=msg)
+    )
 
 
 def clamp_limit(limit):

@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    Requests refused with ``423 Locked`` during maintenance now return a
+    JSON body with a ``faultstring``, like other API errors, instead of an
+    HTML page.

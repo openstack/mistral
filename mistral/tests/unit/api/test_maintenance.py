@@ -83,3 +83,14 @@ class TestMaintenanceController(base.APITest):
             )
 
             self.assertEqual(400, resp.status_int)
+
+    @mock.patch('mistral.db.v2.api.get_maintenance_status')
+    def test_request_refused_in_maintenance(self, mock_get):
+        mock_get.return_value = 'PAUSED'
+
+        resp = self.app.post_json(
+            '/v2/executions', {'workflow_name': 'wf'}, expect_errors=True
+        )
+
+        self.assertEqual(423, resp.status_int)
+        self.assertIn('PAUSED', resp.json['faultstring'])
