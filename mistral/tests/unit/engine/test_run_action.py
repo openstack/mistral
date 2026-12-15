@@ -214,6 +214,13 @@ class RunActionEngineTest(base.EngineTestCase):
             self.assertEqual(states.SUCCESS, action_ex.state)
             self.assertEqual({'result': 'Hello!'}, action_ex.output)
 
+        self.assertRaises(
+            exc.InvalidStateTransitionException,
+            self.engine.on_action_update,
+            action_ex.id,
+            states.PAUSED,
+        )
+
     def test_run_action_save_result_with_description(self):
         action_ex = self.engine.start_action(
             'std.echo',

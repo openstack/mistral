@@ -41,7 +41,12 @@ def on_action_complete(action_ex, result):
     except exc.MistralException as e:
         msg = (
             "Failed to complete action [error=%s, action=%s, task=%s]:\n%s"
-            % (e, action_ex.name, task_ex.name, tb.format_exc())
+            % (
+                e,
+                action_ex.name,
+                task_ex.name if task_ex else None,
+                tb.format_exc(),
+            )
         )
 
         LOG.error(msg)
@@ -72,7 +77,7 @@ def on_action_update(action_ex, state):
         msg = "Failed to update action [error=%s, action=%s, task=%s]:\n%s" % (
             e,
             action_ex.name,
-            task_ex.name,
+            task_ex.name if task_ex else None,
             tb.format_exc(),
         )
 

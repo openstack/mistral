@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    An invalid state change of an action execution started without a
+    workflow, such as pausing a completed one, now returns
+    ``400 Bad Request`` instead of ``500 Internal Server Error``.
