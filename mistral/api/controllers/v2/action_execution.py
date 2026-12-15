@@ -527,7 +527,7 @@ class TasksActionExecutionController(rest.RestController):
     @wsme_pecan.wsexpose(
         resources.ActionExecution, wtypes.text, wtypes.text, types.uniquelist
     )
-    def get(self, task_execution_id, action_ex_id, fields=()):
+    def get(self, task_execution_id, action_ex_id, fields=None):
         """Return the specified action_execution.
 
         :param task_execution_id: Task execution UUID
