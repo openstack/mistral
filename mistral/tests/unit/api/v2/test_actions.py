@@ -410,6 +410,28 @@ class TestActionsController(base.APITest):
 
         self.assertEqual(200, resp.status_int)
         self.assertEqual(1, len(resp.json['actions']))
+        self.assertTrue(resp.json['actions'][0]['is_system'])
+
+        adhoc_actions.create_actions(ADHOC_ACTION_YAML)
+
+        resp = self.app.get('/v2/actions?is_system=false')
+
+        self.assertEqual(200, resp.status_int)
+        self.assertEqual(
+            ['my_action'], [a['name'] for a in resp.json['actions']]
+        )
+        self.assertFalse(resp.json['actions'][0]['is_system'])
+
+        resp = self.app.get('/v2/actions?is_system=true')
+
+        self.assertEqual(200, resp.status_int)
+        self.assertGreater(len(resp.json['actions']), 1)
+        self.assertTrue(all(a['is_system'] for a in resp.json['actions']))
+
+        for f in ('description', 'tags', 'input', 'definition'):
+            resp = self.app.get('/v2/actions?%s=x' % f)
+
+            self.assertEqual(200, resp.status_int)
 
     def test_get_all_pagination(self):
         # Create an adhoc action for the purpose of the test.

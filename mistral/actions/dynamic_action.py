@@ -21,6 +21,7 @@ from mistral_lib import serialization
 from mistral_lib.utils import inspect_utils
 
 from mistral.db.v2 import api as db_api
+from mistral.db.v2.sqlalchemy import models as db_models
 
 CONF = cfg.CONF
 
@@ -213,9 +214,11 @@ class DynamicActionProvider(ml_actions.ActionProvider):
         sort_dirs=None,
         filters=None,
     ):
-        if filters is None:
-            filters = dict()
-
+        filters = {
+            k: v
+            for k, v in (filters or {}).items()
+            if hasattr(db_models.DynamicActionDefinition, k)
+        }
         filters['namespace'] = {'eq': namespace}
 
         action_defs = db_api.get_dynamic_action_definitions(

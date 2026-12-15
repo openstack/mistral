@@ -1,0 +1,7 @@
+---
+fixes:
+  - |
+    ``GET /v2/actions`` no longer returns ``400 Bad Request`` for the
+    documented ``is_system``, ``description``, ``tags``, ``input`` and
+    ``definition`` filters, and ``is_system`` is now true for built-in
+    actions such as ``std.echo``.

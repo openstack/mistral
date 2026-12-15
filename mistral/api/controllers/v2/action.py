@@ -22,6 +22,8 @@ from pecan import rest
 from wsme import types as wtypes
 import wsmeext.pecan as wsme_pecan
 
+from mistral.actions import adhoc
+from mistral.actions import dynamic_action
 from mistral.api import access_control as acl
 from mistral.api.controllers.v2 import resources
 from mistral.api.controllers.v2 import types
@@ -42,6 +44,13 @@ from mistral_lib import utils
 LOG = logging.getLogger(__name__)
 
 
+def _is_system(action_desc):
+    return not isinstance(
+        action_desc,
+        (adhoc.AdHocActionDescriptor, dynamic_action.DynamicActionDescriptor),
+    )
+
+
 def _action_descriptor_to_resource(action_desc):
     return resources.Action(
         id=getattr(action_desc, 'id', action_desc.name),
@@ -52,7 +61,7 @@ def _action_descriptor_to_resource(action_desc):
         project_id=action_desc.project_id,
         scope=action_desc.scope,
         definition=getattr(action_desc, 'definition', ''),
-        is_system=False,
+        is_system=_is_system(action_desc),
         tags=getattr(action_desc, 'tags', None),
         created_at=utils.datetime_to_str(
             getattr(action_desc, 'created_at', '')
@@ -246,7 +255,7 @@ class ActionsController(rest.RestController, hooks.HookController):
         wtypes.text,
         wtypes.text,
         wtypes.text,
-        wtypes.text,
+        types.boolean,
         wtypes.text,
         wtypes.text,
     )
@@ -351,10 +360,12 @@ class ActionsController(rest.RestController, hooks.HookController):
         # descriptors is properly filtered and sorted.
 
         # Apply filters.
-        action_descriptors = filter(
-            lambda a_d: filter_utils.match_filters(a_d, filters),
-            action_descriptors,
-        )
+        action_descriptors = [
+            a_d
+            for a_d in action_descriptors
+            if filter_utils.match_filters(a_d, filters)
+            and (is_system is None or _is_system(a_d) == is_system)
+        ]
 
         # Apply sorting.
         def action_descriptor_sort(a_ds, keys, dirs):
