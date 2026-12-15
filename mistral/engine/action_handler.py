@@ -36,6 +36,8 @@ def on_action_complete(action_ex, result):
 
     try:
         action.complete(result)
+    except exc.InvalidStateTransitionException:
+        raise
     except exc.MistralException as e:
         msg = (
             "Failed to complete action [error=%s, action=%s, task=%s]:\n%s"

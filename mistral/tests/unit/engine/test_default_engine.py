@@ -459,6 +459,17 @@ class DefaultEngineTest(base.DbTestCase):
         self.assertDictEqual({'output': 'Hey'}, task1_action_ex.input)
         self.assertDictEqual({'result': 'Hey'}, task1_action_ex.output)
 
+        self.assertRaises(
+            exc.InvalidStateTransitionException,
+            self.engine.on_action_complete,
+            task1_action_ex.id,
+            ml_actions.Result(error='Boom'),
+        )
+
+        task1_action_ex = db_api.get_action_execution(task1_action_ex.id)
+
+        self.assertEqual(states.SUCCESS, task1_action_ex.state)
+
         with db_api.transaction():
             wf_ex = db_api.get_workflow_execution(wf_ex.id)
 

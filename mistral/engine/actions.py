@@ -245,7 +245,7 @@ class RegularAction(Action):
         assert self.action_ex
 
         if states.is_completed(self.action_ex.state):
-            raise ValueError(
+            raise exc.InvalidStateTransitionException(
                 "Action {} is already completed".format(self.action_ex.id)
             )
 

@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    Updating the state of an action execution that is already completed now
+    returns ``400 Bad Request`` instead of ``500 Internal Server Error``.

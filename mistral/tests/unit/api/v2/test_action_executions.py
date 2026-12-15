@@ -512,6 +512,27 @@ class TestActionExecutionsController(base.APITest):
 
         self.assertEqual(404, resp.status_int)
 
+    @mock.patch.object(
+        oslo_client.OsloRPCClient,
+        'sync_call',
+        mock.MagicMock(
+            side_effect=oslo_messaging.RemoteError(
+                'InvalidStateTransitionException',
+                'Action 123 is already completed',
+                'Traceback (most recent call last): ...',
+            )
+        ),
+    )
+    def test_put_completed(self):
+        resp = self.app.put_json(
+            '/v2/action_executions/123', ERROR_ACTION, expect_errors=True
+        )
+
+        self.assertEqual(400, resp.status_int)
+        self.assertEqual(
+            'Action 123 is already completed', resp.json['faultstring']
+        )
+
     def test_put_bad_state(self):
         action = copy.deepcopy(ACTION_EX)
         action['state'] = 'DELAYED'
