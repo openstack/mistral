@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    List endpoints now return ``400 Bad Request`` instead of
+    ``500 Internal Server Error`` when ``sort_keys`` contains an unknown
+    field.

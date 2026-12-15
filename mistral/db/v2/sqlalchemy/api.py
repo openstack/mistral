@@ -253,11 +253,12 @@ def _paginate_query(
         sort_keys.append('id')
         sort_dirs.append('asc') if sort_dirs else None
 
-    query = db_utils.paginate_query(
-        query, model, limit, sort_keys, marker=marker, sort_dirs=sort_dirs
-    )
-
-    return query
+    try:
+        return db_utils.paginate_query(
+            query, model, limit, sort_keys, marker=marker, sort_dirs=sort_dirs
+        )
+    except db_exc.InvalidSortKey as e:
+        raise exc.InputException(str(e))
 
 
 def _delete_all(model, **kwargs):

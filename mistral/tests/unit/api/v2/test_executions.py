@@ -866,6 +866,15 @@ class TestExecutionsController(base.APITest):
 
         self.assertIn("Unknown sort direction", resp.body.decode())
 
+    def test_get_all_pagination_unknown_sort_key(self):
+        resp = self.app.get(
+            '/v2/executions?sort_keys=bogus', expect_errors=True
+        )
+
+        self.assertEqual(400, resp.status_int)
+
+        self.assertIn("Sort key supplied is invalid", resp.body.decode())
+
     @mock.patch.object(
         db_api, 'get_workflow_executions', MOCK_SUB_WF_EXECUTIONS
     )
