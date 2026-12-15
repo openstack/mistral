@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    Paging through ``GET /v2/actions`` with ``marker`` no longer repeats
+    the marker action on the next page, and ``marker`` now also works
+    without ``limit`` and with the action ID given in the ``next`` link.

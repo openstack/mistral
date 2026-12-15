@@ -492,8 +492,20 @@ class TestActionsController(base.APITest):
 
         self.assertEqual(200, resp.status_int)
         self.assertEqual(2, len(resp.json['actions']))
-        self.assertEqual(resp.json['actions'][0]['name'], 'my_action')
-        self.assertEqual(resp.json['actions'][1]['name'], 'std.async_noop')
+        self.assertEqual(resp.json['actions'][0]['name'], 'std.async_noop')
+        self.assertEqual(resp.json['actions'][1]['name'], 'std.echo')
+
+        resp = self.app.get('/v2/actions?marker=my_action')
+
+        self.assertEqual(200, resp.status_int)
+        self.assertEqual(resp.json['actions'][0]['name'], 'std.async_noop')
+
+        a_action_id = db_api.get_action_definition('a_action').id
+
+        resp = self.app.get('/v2/actions?marker=%s&limit=1' % a_action_id)
+
+        self.assertEqual(200, resp.status_int)
+        self.assertEqual(resp.json['actions'][0]['name'], 'b_action')
 
     def test_get_all_pagination_limit_negative(self):
         resp = self.app.get(

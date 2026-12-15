@@ -396,13 +396,12 @@ class ActionsController(rest.RestController, hooks.HookController):
         )
         start = 0
         for i, a_d in enumerate(action_descriptors):
-            if a_d.name == marker:
-                start = i
+            if marker in (a_d.name, getattr(a_d, 'id', a_d.name)):
+                start = i + 1
                 break
 
-        if limit and limit > 0:
-            end = start + limit
-            action_descriptors = action_descriptors[start:end]
+        end = start + limit if limit and limit > 0 else None
+        action_descriptors = action_descriptors[start:end]
 
         action_resources = [
             _action_descriptor_to_resource(a_d) for a_d in action_descriptors
