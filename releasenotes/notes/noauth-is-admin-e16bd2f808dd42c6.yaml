@@ -1,0 +1,16 @@
+---
+fixes:
+  - |
+    With ``[pecan] auth_enable = False``, API requests now act as admin.
+    Before, the request context had no roles, so admin-only APIs (code
+    sources, dynamic actions, ``/maintenance`` and listing with
+    ``all_projects``) returned ``403 Forbidden`` and could not be used at
+    all. Nothing changes when authentication is enabled.
+security:
+  - |
+    With ``[pecan] auth_enable = False``, any client that reaches the API
+    can now use the admin-only APIs, and requests are no longer limited to
+    the resources of the default project. Code sources and dynamic actions
+    run the uploaded Python code on the executors, and system workflows can
+    be changed or deleted. Only disable authentication on a trusted network,
+    or deny these rules in the policy file.

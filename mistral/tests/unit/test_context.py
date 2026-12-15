@@ -16,6 +16,11 @@ from mistral.tests.unit.engine import base
 
 
 class ContextTest(base.EngineTestCase):
+    def setUp(self):
+        super(ContextTest, self).setUp()
+
+        self.override_config('auth_enable', True, group='pecan')
+
     def test_target_insecure(self):
         # Defaults to False if X-Target-Auth-Uri isn't passed.
         headers = context._extract_mistral_auth_params(
@@ -90,6 +95,17 @@ class ContextTest(base.EngineTestCase):
         self.assertEqual('target-token', ctx.target_auth_token)
         self.assertEqual('victim-project', ctx.target_project_id)
         self.assertEqual('target-user-name', ctx.target_user_name)
+
+    def test_is_admin_depends_on_auth(self):
+        ctx = context.MistralContext.from_environ({}, self._keystone_env())
+
+        self.assertFalse(ctx.is_admin)
+
+        self.override_config('auth_enable', False, group='pecan')
+
+        ctx = context.MistralContext.from_environ({}, {})
+
+        self.assertTrue(ctx.is_admin)
 
     def test_action_context_uses_target_credentials(self):
         self._use_ctx(

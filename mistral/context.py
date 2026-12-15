@@ -168,7 +168,7 @@ class MistralContext(oslo_context.RequestContext):
         )
 
         context = super(MistralContext, cls).from_environ(env, **kwargs)
-        context.is_admin = env.get(
+        context.is_admin = not CONF.pecan.auth_enable or env.get(
             'mistral.is_admin', 'admin' in context.roles
         )
 
