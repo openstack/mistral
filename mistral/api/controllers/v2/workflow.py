@@ -30,7 +30,6 @@ from mistral.api.controllers.v2 import validation
 from mistral.api.hooks import content_type as ct_hook
 from mistral import context
 from mistral.db.v2 import api as db_api
-from mistral import exceptions as exc
 from mistral.lang import parser as spec_parser
 from mistral.services import workflows
 from mistral.utils import filter_utils
@@ -65,9 +64,10 @@ class WorkflowsController(rest.RestController, hooks.HookController):
 
         if sub_resource == 'members':
             if not uuidutils.is_uuid_like(identifier):
-                raise exc.WorkflowException(
+                rest_utils.abort(
+                    400,
                     "Only support UUID as resource identifier in resource "
-                    "sharing feature."
+                    "sharing feature.",
                 )
 
             # We don't check workflow's existence here, since a user may query

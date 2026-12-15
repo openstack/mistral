@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    Using a workflow name instead of its ID in
+    ``/v2/workflows/{id}/members`` now returns ``400 Bad Request`` instead
+    of an unhandled error.

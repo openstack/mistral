@@ -83,6 +83,11 @@ def wrap_pecan_controller_exception(func):
     return wrapped
 
 
+def abort(status_code, msg):
+    """Abort the request outside of a wrapped controller method."""
+    pecan.abort(status_code, msg, json_body=dict(faultstring=msg))
+
+
 def clamp_limit(limit):
     """Cap a requested page size at [api] max_limit.
 

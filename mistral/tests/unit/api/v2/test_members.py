@@ -88,6 +88,17 @@ class TestMembersController(base.APITest):
         self.assertEqual(404, resp.status_int)
 
     @mock.patch('mistral.context.AuthHook.before')
+    def test_membership_invalid_resource(self, auth_mock):
+        resp = self.app.post_json(
+            '/v2/workflows/test_wf/members',
+            {'member_id': '11-22-33'},
+            expect_errors=True,
+        )
+
+        self.assertEqual(400, resp.status_int)
+        self.assertIn('Only support UUID', resp.json['faultstring'])
+
+    @mock.patch('mistral.context.AuthHook.before')
     def test_create_duplicate_membership(self, auth_mock):
         resp = self.app.post_json(MEMBER_URL, {'member_id': '11-22-33'})
 
