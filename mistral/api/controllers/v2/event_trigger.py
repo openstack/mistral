@@ -15,6 +15,7 @@
 
 from oslo_log import log as logging
 from pecan import rest
+from wsme import types as wtypes
 import wsmeext.pecan as wsme_pecan
 
 from mistral.api import access_control as acl
@@ -24,6 +25,7 @@ from mistral import context as auth_ctx
 from mistral.db.v2 import api as db_api
 from mistral import exceptions as exc
 from mistral.services import triggers
+from mistral.utils import filter_utils
 from mistral.utils import rest_utils
 
 LOG = logging.getLogger(__name__)
@@ -154,8 +156,16 @@ class EventTriggersController(rest.RestController):
         types.uniquelist,
         types.list,
         types.uniquelist,
+        wtypes.text,
+        wtypes.text,
+        wtypes.text,
+        wtypes.text,
+        types.uuid,
+        resources.SCOPE_TYPES,
+        wtypes.text,
+        wtypes.text,
+        wtypes.text,
         bool,
-        types.jsontype,
     )
     def get_all(
         self,
@@ -164,14 +174,34 @@ class EventTriggersController(rest.RestController):
         sort_keys='created_at',
         sort_dirs='asc',
         fields='',
+        name=None,
+        exchange=None,
+        topic=None,
+        event=None,
+        workflow_id=None,
+        scope=None,
+        project_id=None,
+        created_at=None,
+        updated_at=None,
         all_projects=False,
-        **filters,
     ):
         """Return all event triggers."""
         acl.enforce('event_triggers:list', auth_ctx.ctx())
 
         if all_projects:
             acl.enforce('event_triggers:list:all_projects', auth_ctx.ctx())
+
+        filters = filter_utils.create_filters_from_request_params(
+            name=name,
+            exchange=exchange,
+            topic=topic,
+            event=event,
+            workflow_id=workflow_id,
+            scope=scope,
+            project_id=project_id,
+            created_at=created_at,
+            updated_at=updated_at,
+        )
 
         LOG.debug(
             "Fetch event triggers. marker=%s, limit=%s, sort_keys=%s, "

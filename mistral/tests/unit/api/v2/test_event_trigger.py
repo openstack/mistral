@@ -388,6 +388,22 @@ class TestEventTriggerController(base.APITest):
         self.assertEqual(1, len(resp.json['event_triggers']))
         self.assertDictEqual(TRIGGER, resp.json['event_triggers'][0])
 
+    @mock.patch.object(db_api, 'get_event_triggers', return_value=[])
+    def test_get_all_with_filters(self, mock_get_all):
+        filters = ('name', 'exchange', 'topic', 'event', 'scope')
+
+        resp = self.app.get(
+            '/v2/event_triggers?%s'
+            % '&'.join('%s=%s' % (f, TRIGGER[f]) for f in filters)
+        )
+
+        self.assertEqual(200, resp.status_int)
+
+        kwargs = mock_get_all.call_args[1]
+
+        for f in filters:
+            self.assertEqual({'eq': TRIGGER[f]}, kwargs[f])
+
     @mock.patch.object(db_api, 'get_event_triggers')
     def test_get_all_operational_error(self, mocked_get_all):
         mocked_get_all.side_effect = [

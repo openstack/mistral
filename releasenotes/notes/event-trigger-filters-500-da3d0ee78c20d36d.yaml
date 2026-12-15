@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    Listing event triggers with a filter (``name``, ``exchange``,
+    ``topic``, ...) no longer returns ``500 Internal Server Error``.
