@@ -483,7 +483,7 @@ def create_workbook(values, session=None):
         raise exc.DBDuplicateEntryError(
             "Duplicate entry for WorkbookDefinition "
             "['name', 'namespace', 'project_id']: {}, {}, {}".format(
-                wb.name, wb.namespace, wb.project_id
+                wb.name, wb.namespace, security.get_project_id()
             )
         )
 
@@ -639,7 +639,7 @@ def create_workflow_definition(values, session=None):
         raise exc.DBDuplicateEntryError(
             "Duplicate entry for WorkflowDefinition ['name', 'namespace',"
             " 'project_id']: {}, {}, {}".format(
-                wf_def.name, wf_def.namespace, wf_def.project_id
+                wf_def.name, wf_def.namespace, security.get_project_id()
             )
         )
     return wf_def
@@ -753,7 +753,7 @@ def create_code_source(values, session=None):
         raise exc.DBDuplicateEntryError(
             "Duplicate entry for CodeSource ['name', 'namespace',"
             " 'project_id']: {}, {}, {}".format(
-                code_src.name, code_src.namespace, code_src.project_id
+                code_src.name, code_src.namespace, security.get_project_id()
             )
         )
 
@@ -843,7 +843,11 @@ def create_dynamic_action_definition(values, session=None):
         raise exc.DBDuplicateEntryError(
             "Duplicate entry for dynamic action definition "
             "[name=%s, namespace=%s, project_id=%s]"
-            % (action_def.name, action_def.namespace, action_def.project_id)
+            % (
+                action_def.name,
+                action_def.namespace,
+                security.get_project_id(),
+            )
         )
 
     return action_def
@@ -1003,7 +1007,9 @@ def create_action_definition(values, session=None):
     except db_exc.DBDuplicateEntry:
         raise exc.DBDuplicateEntryError(
             "Duplicate entry for Action ['name', 'namespace', 'project_id']:"
-            " {}, {}, {}".format(a_def.name, a_def.namespace, a_def.project_id)
+            " {}, {}, {}".format(
+                a_def.name, a_def.namespace, security.get_project_id()
+            )
         )
 
     return a_def
@@ -1866,7 +1872,7 @@ def create_cron_trigger(values, session=None):
     except db_exc.DBDuplicateEntry:
         raise exc.DBDuplicateEntryError(
             "Duplicate entry for cron trigger ['name', 'project_id']: "
-            "{}, {}".format(cron_trigger.name, cron_trigger.project_id)
+            "{}, {}".format(cron_trigger.name, security.get_project_id())
         )
     # TODO(nmakhotkin): Remove this 'except' after fixing
     # https://bugs.launchpad.net/oslo.db/+bug/1458583.
@@ -1988,7 +1994,7 @@ def create_environment(values, session=None):
     except db_exc.DBDuplicateEntry:
         raise exc.DBDuplicateEntryError(
             "Duplicate entry for Environment ['name', 'project_id']:"
-            " {}, {}".format(env.name, env.project_id)
+            " {}, {}".format(env.name, security.get_project_id())
         )
 
     return env
@@ -2273,7 +2279,7 @@ def create_event_trigger(values, session=None):
                 event_trigger.topic,
                 event_trigger.event,
                 event_trigger.workflow_id,
-                event_trigger.project_id,
+                security.get_project_id(),
             )
         )
     # TODO(nmakhotkin): Remove this 'except' after fixing

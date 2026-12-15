@@ -2831,7 +2831,7 @@ class EnvironmentTest(SQLAlchemyTest):
         self.assertRaisesRegex(
             exc.DBDuplicateEntryError,
             r"^Duplicate entry for Environment \['name', 'project_id'\]: "
-            r"env1, None$",
+            r"env1, <default-project>$",
             db_api.create_environment,
             ENVIRONMENTS[0],
         )
