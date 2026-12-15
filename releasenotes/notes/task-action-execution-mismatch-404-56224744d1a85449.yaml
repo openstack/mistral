@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    ``GET /v2/tasks/{task_id}/action_executions/{action_ex_id}`` now returns
+    ``404 Not Found`` when the action execution does not belong to the given
+    task, instead of returning it.

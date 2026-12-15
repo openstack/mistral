@@ -262,6 +262,12 @@ class TestActionExecutionsController(base.APITest):
         self.assertEqual(200, resp.status_int)
         self.assertDictEqual(action_exec, resp.json)
 
+        resp = self.app.get(
+            '/v2/tasks/444/action_executions/123', expect_errors=True
+        )
+
+        self.assertEqual(404, resp.status_int)
+
     @mock.patch.object(
         oslo_client.OsloRPCClient,
         'sync_call',

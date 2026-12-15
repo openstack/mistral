@@ -52,14 +52,22 @@ def _load_deferred_output_field(action_ex):
 
 # Use retries to prevent possible failures.
 @rest_utils.rest_retry_on_db_error
-def _get_action_execution(id, fields=()):
+def _get_action_execution(id, fields=(), task_execution_id=None):
     if fields and 'id' not in fields:
         fields.insert(0, 'id')
 
     with db_api.transaction():
-        return _get_action_execution_resource(
-            db_api.get_action_execution(id), fields=fields
-        )
+        action_ex = db_api.get_action_execution(id)
+
+        if task_execution_id and (
+            action_ex.task_execution_id != task_execution_id
+        ):
+            raise exc.DBEntityNotFoundError(
+                "ActionExecution not found [id=%s, task_execution_id=%s]"
+                % (id, task_execution_id)
+            )
+
+        return _get_action_execution_resource(action_ex, fields=fields)
 
 
 def _get_action_execution_resource(action_ex, fields=()):
@@ -544,4 +552,6 @@ class TasksActionExecutionController(rest.RestController):
             fields, resources.ActionExecution.get_fields()
         )
 
-        return _get_action_execution(action_ex_id, fields=fields)
+        return _get_action_execution(
+            action_ex_id, fields=fields, task_execution_id=task_execution_id
+        )
