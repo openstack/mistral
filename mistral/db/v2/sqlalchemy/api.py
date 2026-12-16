@@ -1031,6 +1031,15 @@ def update_action_definition(identifier, values, session=None):
     if not a_def:
         a_def = get_action_definition(identifier, namespace=namespace)
 
+    if 'namespace' in values and a_def.namespace != namespace:
+        if a_def.id != identifier:
+            raise exc.DBEntityNotFoundError(
+                "Action definition not found [action_name=%s, namespace=%s]"
+                % (identifier, namespace)
+            )
+
+        values = dict(values, namespace=a_def.namespace)
+
     # The check requires an authentication context, which internal
     # maintenance calls (e.g. 'mistral-db-manage populate') don't have.
     if context.has_ctx():
