@@ -133,6 +133,7 @@ def _get_action_executions(
         sort_keys=sort_keys,
         sort_dirs=sort_dirs,
         fields=fields,
+        link_args={'include_output': True} if include_output else None,
         **filters,
     )
 

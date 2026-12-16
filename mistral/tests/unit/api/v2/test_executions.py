@@ -826,6 +826,28 @@ class TestExecutionsController(base.APITest):
 
         self.assertDictEqual(expected_dict, param_dict)
 
+    @mock.patch.object(db_api, "get_workflow_executions", MOCK_WF_EXECUTIONS)
+    @mock.patch('mistral.context.MistralContext.from_environ')
+    def test_get_all_pagination_keeps_query_args(self, mock_context):
+        mock_context.return_value = unit_base.get_context(admin=True)
+
+        resp = self.app.get(
+            '/v2/executions?limit=1&include_output=true&all_projects=true'
+            '&nulls=task_execution_id&state=in:RUNNING,ERROR'
+        )
+
+        self.assertEqual(200, resp.status_int)
+
+        param_dict = utils.get_dict_from_string(
+            resp.json['next'].split('?')[1], delimiter='&'
+        )
+
+        self.assertTrue(param_dict['include_output'])
+        self.assertTrue(param_dict['all_projects'])
+        self.assertEqual('task_execution_id', param_dict['nulls'])
+        self.assertEqual('in:RUNNING,ERROR', param_dict['state'])
+        self.assertNotIn('task_execution_id', param_dict)
+
     def test_get_all_pagination_limit_negative(self):
         resp = self.app.get(
             '/v2/executions?limit=-1&sort_keys=id&sort_dirs=asc',

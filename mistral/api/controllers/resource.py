@@ -148,16 +148,25 @@ class ResourceList(Resource):
             return wtypes.Unset
 
         q_args = ''
+        nulls = []
 
         for key, value in kwargs.items():
             if isinstance(value, dict):
-                q_args += '%s=%s:%s&' % (
-                    key,
-                    list(value.keys())[0],
-                    list(value.values())[0],
-                )
+                op, val = next(iter(value.items()))
+
+                if val is None:
+                    nulls.append(key)
+                    continue
+
+                if isinstance(val, list):
+                    val = ','.join(val)
+
+                q_args += '%s=%s:%s&' % (key, op, val)
             else:
                 q_args += '%s=%s&' % (key, value)
+
+        if nulls:
+            q_args += 'nulls=%s&' % ','.join(nulls)
 
         resource_args = '?%(args)slimit=%(limit)d&marker=%(marker)s' % {
             'args': q_args,

@@ -202,6 +202,7 @@ def get_all(
     sort_dirs=None,
     fields=None,
     all_projects=False,
+    link_args=None,
     **filters,
 ):
     """Return a list of cls.
@@ -229,6 +230,7 @@ def get_all(
                    constructing 'next' link.
     :param filters: Optional. A specified dictionary of filters to match.
     :param all_projects: Optional. Get resources of all projects.
+    :param link_args: Optional. Extra query arguments for the 'next' link.
     """
     sort_keys = ['created_at'] if sort_keys is None else sort_keys
     sort_dirs = ['asc'] if sort_dirs is None else sort_dirs
@@ -314,6 +316,11 @@ def get_all(
     else:
         r.call(_get_all_function)
 
+    link_args = dict(link_args or {})
+
+    if all_projects:
+        link_args['all_projects'] = True
+
     return list_cls.convert_with_links(
         rest_resources,
         limit,
@@ -321,6 +328,7 @@ def get_all(
         sort_keys=','.join(sort_keys),
         sort_dirs=','.join(sort_dirs),
         fields=','.join(fields) if fields else '',
+        **link_args,
         **filters,
     )
 
