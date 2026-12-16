@@ -507,6 +507,49 @@ class TestActionsController(base.APITest):
         self.assertEqual(200, resp.status_int)
         self.assertEqual(resp.json['actions'][0]['name'], 'b_action')
 
+    def _create_dynamic_actions(self, names):
+        cs = db_api.create_code_source(
+            {
+                'name': 'mod',
+                'content': 'from mistral_lib import actions\n'
+                'class A(actions.Action):\n'
+                '    def run(self, context):\n'
+                '        pass\n',
+                'namespace': '',
+                'version': 1,
+            }
+        )
+
+        for name in names:
+            db_api.create_dynamic_action_definition(
+                {
+                    'name': name,
+                    'class_name': 'A',
+                    'code_source_id': cs.id,
+                    'code_source_name': cs.name,
+                    'namespace': '',
+                }
+            )
+
+    def test_get_all_pagination_marker_dynamic_actions(self):
+        self._create_dynamic_actions(('dyn_a', 'dyn_b', 'dyn_c'))
+
+        resp = self.app.get('/v2/actions?marker=dyn_a&limit=1')
+
+        self.assertEqual(200, resp.status_int)
+        self.assertEqual(['dyn_b'], [a['name'] for a in resp.json['actions']])
+
+        param_dict = utils.get_dict_from_string(
+            resp.json['next'].split('?')[1], delimiter='&'
+        )
+
+        self.assertEqual('dyn_b', param_dict['marker'])
+
+        resp = self.app.get(resp.json['next'])
+
+        self.assertEqual(200, resp.status_int)
+        self.assertEqual(['dyn_c'], [a['name'] for a in resp.json['actions']])
+
     def test_get_all_pagination_limit_negative(self):
         resp = self.app.get(
             '/v2/actions?limit=-1&sort_keys=id,name&sort_dirs=asc,asc',
