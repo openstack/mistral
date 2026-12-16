@@ -826,14 +826,17 @@ class TestExecutionsController(base.APITest):
 
         self.assertDictEqual(expected_dict, param_dict)
 
-    @mock.patch.object(db_api, "get_workflow_executions", MOCK_WF_EXECUTIONS)
+    @mock.patch.object(db_api, "get_workflow_execution", MOCK_WF_EX)
+    @mock.patch.object(db_api, "get_workflow_executions")
     @mock.patch('mistral.context.MistralContext.from_environ')
-    def test_get_all_pagination_keeps_query_args(self, mock_context):
+    def test_get_all_pagination_keeps_query_args(self, mock_context, mock_get):
         mock_context.return_value = unit_base.get_context(admin=True)
+        mock_get.return_value = [WF_EX]
 
         resp = self.app.get(
             '/v2/executions?limit=1&include_output=true&all_projects=true'
             '&nulls=task_execution_id&state=in:RUNNING,ERROR'
+            '&tags=a,b&input={"x":["a%26b"]}'
         )
 
         self.assertEqual(200, resp.status_int)
@@ -847,6 +850,14 @@ class TestExecutionsController(base.APITest):
         self.assertEqual('task_execution_id', param_dict['nulls'])
         self.assertEqual('in:RUNNING,ERROR', param_dict['state'])
         self.assertNotIn('task_execution_id', param_dict)
+
+        self.app.get(resp.json['next'])
+
+        filters = [c.kwargs for c in mock_get.call_args_list]
+
+        self.assertEqual({'eq': ['a', 'b']}, filters[1]['tags'])
+        self.assertEqual({'eq': {'x': ['a&b']}}, filters[1]['input'])
+        self.assertEqual(filters[0]['state'], filters[1]['state'])
 
     def test_get_all_pagination_limit_negative(self):
         resp = self.app.get(

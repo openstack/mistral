@@ -458,8 +458,8 @@ class TestActionsController(base.APITest):
         expected_dict = {
             'marker': action_def.id,
             'limit': 1,
-            'sort_keys': 'created_at,id',
-            'sort_dirs': 'desc,asc',
+            'sort_keys': 'created_at',
+            'sort_dirs': 'desc',
         }
 
         self.assertTrue(

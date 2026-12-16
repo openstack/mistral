@@ -1,0 +1,9 @@
+---
+fixes:
+  - |
+    The ``next`` link of list API calls is now the URL of the request with a
+    new ``marker`` and the sort keys in use. It keeps all the query
+    arguments, such as ``include_output``, ``all_projects``, ``nulls``,
+    ``fields`` and list or JSON filters, so the next pages use the same
+    filters as the first one. The link of a nested list, such as
+    ``/v2/tasks/<id>/action_executions``, now stays on the nested URL.

@@ -595,7 +595,7 @@ class TestActionExecutionsController(base.APITest):
         resp = self.app.get('/v2/action_executions?accepted=false&limit=1')
         next_link = resp.json['next']
 
-        self.assertIn('accepted=eq:False', next_link)
+        self.assertIn('accepted=false', next_link)
 
         for url in (next_link, '/v2/action_executions?accepted=neq:true'):
             resp = self.app.get(url)

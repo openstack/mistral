@@ -410,11 +410,4 @@ class ActionsController(rest.RestController, hooks.HookController):
         # TODO(rakhmerov): Fix pagination so that it doesn't work with
         # the 'id' field as a marker. We can't use IDs anymore. "name"
         # seems a good candidate for this.
-        return resources.Actions.convert_with_links(
-            action_resources,
-            limit,
-            pecan.request.application_url,
-            sort_keys=','.join(sort_keys),
-            sort_dirs=','.join(sort_dirs),
-            **filters,
-        )
+        return resources.Actions.convert_with_links(action_resources, limit)
