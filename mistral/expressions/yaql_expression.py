@@ -55,7 +55,10 @@ def get_yaql_context(data_context):
     global ROOT_YAQL_CONTEXT
 
     if not ROOT_YAQL_CONTEXT:
-        ROOT_YAQL_CONTEXT = yaql.create_context(regex=_YAQL_CONF.regex)
+        # Overrides must live in a child layer to shadow yaql's builtins.
+        ROOT_YAQL_CONTEXT = yaql.create_context(
+            regex=_YAQL_CONF.regex, yaqlized=False
+        ).create_child_context()
 
         _register_yaql_functions(ROOT_YAQL_CONTEXT)
 
