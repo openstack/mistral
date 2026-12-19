@@ -57,6 +57,7 @@ class DynamicActionDescriptor(ml_actions.PythonActionDescriptor):
         namespace='',
         project_id=None,
         scope=None,
+        id=None,
     ):
         super(DynamicActionDescriptor, self).__init__(
             name, action_cls, action_cls_attrs, namespace, project_id, scope
@@ -65,6 +66,7 @@ class DynamicActionDescriptor(ml_actions.PythonActionDescriptor):
         self.cls_name = cls_name
         self.code_source_id = code_source_id
         self.version = version
+        self.id = id
 
     def __repr__(self):
         return (
@@ -195,6 +197,7 @@ class DynamicActionProvider(ml_actions.ActionProvider):
             namespace=action_def.namespace,
             project_id=action_def.project_id,
             scope=action_def.scope,
+            id=action_def.id,
         )
 
     def find(self, action_name, namespace=None):

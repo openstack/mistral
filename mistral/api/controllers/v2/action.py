@@ -399,10 +399,12 @@ class ActionsController(rest.RestController, hooks.HookController):
             action_descriptors, sort_keys, sort_dirs
         )
         start = 0
-        for i, a_d in enumerate(action_descriptors):
-            if marker in (a_d.name, getattr(a_d, 'id', a_d.name)):
-                start = i + 1
-                break
+        if marker:
+            ids = [getattr(a_d, 'id', a_d.name) for a_d in action_descriptors]
+            if marker not in ids:
+                ids = [a_d.name for a_d in action_descriptors]
+            if marker in ids:
+                start = ids.index(marker) + 1
 
         end = start + limit if limit and limit > 0 else None
         action_descriptors = action_descriptors[start:end]

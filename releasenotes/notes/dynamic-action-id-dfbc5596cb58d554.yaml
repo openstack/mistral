@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    In ``GET /v2/actions``, the ``id`` of a dynamic action is now its
+    database ID instead of its name, so paging with a marker no longer
+    skips or repeats an action that has the same name as an ad-hoc action.
