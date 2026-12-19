@@ -373,23 +373,25 @@ class ActionsController(rest.RestController, hooks.HookController):
         def action_descriptor_sort(a_ds, keys, dirs):
             def compare_(a_d1, a_d2):
                 for key, dir in zip(keys, dirs):
-                    a_d1 = getattr(a_d1, key, None)
-                    a_d2 = getattr(a_d2, key, None)
+                    v1 = getattr(a_d1, key, None)
+                    v2 = getattr(a_d2, key, None)
 
-                    if a_d1 is None and a_d2 is None:
+                    if v1 is None and v2 is None:
                         ret = 0
-                    elif a_d1 is None and a_d2 is not None:
+                    elif v1 is None and v2 is not None:
                         ret = -1
-                    elif a_d1 is not None and a_d2 is None:
+                    elif v1 is not None and v2 is None:
                         ret = 1
                     else:
-                        if type(a_d1) is type(a_d2):
-                            ret = (a_d1 > a_d2) - (a_d1 < a_d2)
+                        if type(v1) is type(v2):
+                            ret = (v1 > v2) - (v1 < v2)
                         else:
                             ret = 1
                     if ret:
                         return ret * (1 if dir == 'asc' else -1)
-                return 0
+                t1 = getattr(a_d1, 'id', a_d1.name)
+                t2 = getattr(a_d2, 'id', a_d2.name)
+                return (t1 > t2) - (t1 < t2)
 
             return sorted(a_ds, key=functools.cmp_to_key(compare_))
 
