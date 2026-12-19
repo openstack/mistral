@@ -94,19 +94,21 @@ class TestMaintenanceController(base.APITest):
         mock_get.return_value = 'PAUSED'
 
         resp = self.app.post_json(
-            '/v2/executions', {'workflow_name': 'wf'}, expect_errors=True
+            '/v2/executions',
+            {'workflow_name': 'wf'},
+            headers={'Accept': 'application/json'},
+            expect_errors=True,
         )
 
         self.assertEqual(423, resp.status_int)
+        self.assertEqual('application/json', resp.content_type)
+        self.assertEqual('Client', resp.json['faultcode'])
         self.assertIn('PAUSED', resp.json['faultstring'])
 
-    @mock.patch('mistral.db.v2.api.get_maintenance_status')
-    def test_pecan_errors_are_faults(self, mock_get):
-        mock_get.return_value = 'PAUSED'
+    def test_pecan_errors_are_faults(self):
         json_accept = {'Accept': 'application/json'}
 
         for method, url, status, headers, msg in (
-            ('POST', '/v2/executions', 423, json_accept, 'PAUSED'),
             ('POST', '/maintenance', 405, {}, 'Method Not Allowed'),
             (
                 'GET',

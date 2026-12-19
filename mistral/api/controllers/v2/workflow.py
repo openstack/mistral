@@ -64,7 +64,7 @@ class WorkflowsController(rest.RestController, hooks.HookController):
 
         if sub_resource == 'members':
             if not uuidutils.is_uuid_like(identifier):
-                rest_utils.abort(
+                pecan.abort(
                     400,
                     "Only support UUID as resource identifier in resource "
                     "sharing feature.",

@@ -11,11 +11,12 @@
 #    limitations under the License.
 
 import json
+
+import pecan
 from pecan import hooks
 
 from mistral.db.v2 import api as db_api
 from mistral.services import maintenance as maintenance_service
-from mistral.utils import rest_utils
 
 ALLOWED_WITHOUT_AUTH = ['/', '/v2/', '/health', '/maintenance']
 
@@ -67,4 +68,4 @@ class MaintenanceHook(hooks.PecanHook):
             cluster_state
         )
 
-        rest_utils.abort(423, msg, headers={'Server-Error-Message': msg})
+        pecan.abort(423, msg, headers={'Server-Error-Message': msg})

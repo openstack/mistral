@@ -93,11 +93,6 @@ def _fault(status_code, msg):
     }
 
 
-def abort(status_code, msg, headers=None):
-    """Abort the request outside of a wrapped controller method."""
-    pecan.abort(status_code, msg, headers=headers)
-
-
 class FaultHook(hooks.PecanHook):
     """Returns the pecan HTTP errors in the faultstring format."""
 
