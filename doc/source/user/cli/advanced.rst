@@ -106,17 +106,20 @@ For a Mistral deployed without Keystone, use ``mistral-standalone`` with the
 same ``OS_TARGET_*`` parameters, see the special case below.
 
 The deprecated ``mistral`` command uses older names for some of these
-options. The other options keep the same name:
+options and environment variables. The others keep the same name:
 
-============================  ============================
-``mistral``                   ``openstack`` and
-                              ``mistral-standalone``
-============================  ============================
-``--os-target-tenant-name``   ``--os-target-project-name``
-``--os-target-tenant-id``     ``--os-target-project-id``
-``--os-target-auth-token``    ``--os-target-token``
-``--target_insecure``         ``--os-target-insecure``
-============================  ============================
+=================================  ============================
+``mistral``                        ``openstack`` and
+                                   ``mistral-standalone``
+=================================  ============================
+``--os-target-tenant-name``        ``--os-target-project-name``
+``OS_TARGET_TENANT_NAME``          ``OS_TARGET_PROJECT_NAME``
+``--os-target-tenant-id``          ``--os-target-project-id``
+``OS_TARGET_TENANT_ID``            ``OS_TARGET_PROJECT_ID``
+``--os-target-auth-token``         ``--os-target-token``
+``--target_insecure``              ``--os-target-insecure``
+``TARGET_MISTRALCLIENT_INSECURE``  ``OS_TARGET_INSECURE``
+=================================  ============================
 
 Ownership of and access to Mistral resources (workflows, executions,
 environments, ...) always follow the `OS_*` identity. The `OS_TARGET_*`
