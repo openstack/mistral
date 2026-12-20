@@ -27,6 +27,16 @@ directory.
     admin_password = <password>
     admin_tenant_name = <tenant>
 
+#. If a private certificate authority signs the Keystone certificate, set
+   ``cafile`` in both sections. Mistral validates API tokens with the first
+   one, and creates and uses trusts with the second one::
+
+    [keystone_authtoken]
+    cafile = <path-to-ca file>
+
+    [keystone]
+    cafile = <path-to-ca file>
+
 #. Mistral can be also configured to authenticate with Keycloak server
    via OpenID Connect protocol. In order to enable Keycloak authentication,
    the following section should be in the config file::

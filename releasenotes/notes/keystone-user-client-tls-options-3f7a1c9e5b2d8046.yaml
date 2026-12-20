@@ -1,0 +1,10 @@
+---
+fixes:
+  - |
+    Mistral now uses the TLS options of the ``[keystone]`` section, such as
+    ``cafile`` and ``insecure``, when it creates a trust. Before, creating a
+    cron trigger or an event trigger failed with
+    ``CERTIFICATE_VERIFY_FAILED`` if Keystone used a private certificate
+    authority. Set ``cafile`` in ``[keystone]`` as well as in
+    ``[keystone_authtoken]``. See
+    `bug 2193571 <https://bugs.launchpad.net/mistral/+bug/2193571>`_.
