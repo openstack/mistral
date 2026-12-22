@@ -16,11 +16,14 @@
 
 from keystonemiddleware import auth_token
 from oslo_config import cfg
+from oslo_log import log as logging
 from oslo_policy import policy
 
 from mistral import exceptions as exc
 from mistral import policies
 
+
+LOG = logging.getLogger(__name__)
 
 CONF = cfg.CONF
 
@@ -63,6 +66,9 @@ def enforce(
 
     :return: returns True if authorized and False if not authorized and
              do_raise is False.
+
+    The exception is also raised if the scope of the token is not one of the
+    scope types of the policy.
     """
 
     target_obj = {
@@ -79,9 +85,15 @@ def enforce(
 
     _ensure_enforcer_initialization()
 
-    return _ENFORCER.authorize(
-        action, target_obj, policy_context, do_raise=do_raise, exc=exc
-    )
+    try:
+        return _ENFORCER.authorize(
+            action, target_obj, policy_context, do_raise=do_raise, exc=exc
+        )
+    except policy.InvalidScope as e:
+        # oslo.policy ignores the given exception class on a scope mismatch.
+        LOG.debug('Token scope not allowed for %s: %s', action, e)
+
+        raise exc() from e
 
 
 def get_enforcer():
