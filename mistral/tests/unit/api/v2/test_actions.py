@@ -477,6 +477,22 @@ class TestActionsController(base.APITest):
 
             self.assertEqual(200, resp.status_int)
 
+    def test_get_all_sort_multiple_keys(self):
+        adhoc_actions.create_actions(ADHOC_ACTION_YAML_B)
+        adhoc_actions.create_actions(ADHOC_ACTION_YAML_A)
+        self._create_dynamic_actions(('c_dyn',))
+
+        resp = self.app.get(
+            '/v2/actions?is_system=false&sort_keys=scope,name'
+            '&sort_dirs=asc,desc'
+        )
+
+        self.assertEqual(200, resp.status_int)
+        self.assertEqual(
+            ['c_dyn', 'b_action', 'a_action'],
+            [a['name'] for a in resp.json['actions']],
+        )
+
     def test_get_all_pagination_marker(self):
         adhoc_actions.create_actions(ADHOC_ACTION_YAML_B)
         adhoc_actions.create_actions(ADHOC_ACTION_YAML_A)
