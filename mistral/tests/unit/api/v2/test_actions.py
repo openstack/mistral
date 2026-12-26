@@ -507,7 +507,7 @@ class TestActionsController(base.APITest):
         self.assertEqual(200, resp.status_int)
         self.assertEqual(resp.json['actions'][0]['name'], 'b_action')
 
-    def _create_dynamic_actions(self, names):
+    def _create_dynamic_actions(self, names, namespace=''):
         cs = db_api.create_code_source(
             {
                 'name': 'mod',
@@ -515,7 +515,7 @@ class TestActionsController(base.APITest):
                 'class A(actions.Action):\n'
                 '    def run(self, context):\n'
                 '        pass\n',
-                'namespace': '',
+                'namespace': namespace,
                 'version': 1,
             }
         )
@@ -527,7 +527,7 @@ class TestActionsController(base.APITest):
                     'class_name': 'A',
                     'code_source_id': cs.id,
                     'code_source_name': cs.name,
-                    'namespace': '',
+                    'namespace': namespace,
                 }
             )
 
@@ -549,6 +549,24 @@ class TestActionsController(base.APITest):
 
         self.assertEqual(200, resp.status_int)
         self.assertEqual(['dyn_c'], [a['name'] for a in resp.json['actions']])
+
+        self._create_dynamic_actions(('dyn_ns_a', 'dyn_ns_b'), 'ns')
+
+        resp = self.app.get('/v2/actions?namespace=ns&limit=1')
+
+        self.assertEqual(200, resp.status_int)
+        self.assertEqual(
+            [('dyn_ns_a', 'ns')],
+            [(a['name'], a['namespace']) for a in resp.json['actions']],
+        )
+        self.assertIn('namespace=ns', resp.json['next'])
+
+        resp = self.app.get(resp.json['next'])
+
+        self.assertEqual(200, resp.status_int)
+        self.assertEqual(
+            ['dyn_ns_b'], [a['name'] for a in resp.json['actions']]
+        )
 
     def test_get_all_pagination_limit_negative(self):
         resp = self.app.get(

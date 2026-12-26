@@ -192,6 +192,7 @@ class DynamicActionProvider(ml_actions.ActionProvider):
             action_cls=action_cls,
             code_source_id=action_def.code_source_id,
             version=1,
+            namespace=action_def.namespace,
             project_id=action_def.project_id,
             scope=action_def.scope,
         )
