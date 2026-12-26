@@ -333,6 +333,8 @@ class ActionsController(rest.RestController, hooks.HookController):
             filters,
         )
 
+        namespace = filters.get('namespace', {}).get('eq', namespace)
+
         sort_keys = ['name'] if sort_keys is None else sort_keys
         sort_dirs = ['asc'] if sort_dirs is None else sort_dirs
         fields = [] if fields is None else fields
@@ -346,11 +348,11 @@ class ActionsController(rest.RestController, hooks.HookController):
 
         # Here we assume that the action search might involve DB operations
         # so we need to apply the regular retrying logic as everywhere else.
+        # No limit here: the marker and the limit apply to the merged list.
         action_descriptors = rest_utils.rest_retry_on_db_error(
             action_provider.find_all
         )(
             namespace=namespace,
-            limit=limit,
             sort_fields=sort_keys,
             sort_dirs=sort_dirs,
             filters=filters,
