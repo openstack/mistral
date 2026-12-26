@@ -549,22 +549,24 @@ class TestActionsController(base.APITest):
 
     def test_get_all_pagination_marker_dynamic_actions(self):
         self._create_dynamic_actions(('dyn_a', 'dyn_b', 'dyn_c'))
-
-        resp = self.app.get('/v2/actions?marker=dyn_a&limit=1')
-
-        self.assertEqual(200, resp.status_int)
-        self.assertEqual(['dyn_b'], [a['name'] for a in resp.json['actions']])
-
-        param_dict = utils.get_dict_from_string(
-            resp.json['next'].split('?')[1], delimiter='&'
+        adhoc_actions.create_actions(
+            ADHOC_ACTION_YAML_B.replace('b_action', 'dyn_b')
         )
 
-        self.assertEqual('dyn_b', param_dict['marker'])
+        url = '/v2/actions?marker=dyn_a&limit=1'
+        pages = []
 
-        resp = self.app.get(resp.json['next'])
+        for _ in range(3):
+            resp = self.app.get(url)
 
-        self.assertEqual(200, resp.status_int)
-        self.assertEqual(['dyn_c'], [a['name'] for a in resp.json['actions']])
+            self.assertEqual(200, resp.status_int)
+
+            pages += [
+                (a['name'], a['namespace']) for a in resp.json['actions']
+            ]
+            url = resp.json['next']
+
+        self.assertEqual([('dyn_b', '')] * 2 + [('dyn_c', '')], pages)
 
         self._create_dynamic_actions(('dyn_ns_a', 'dyn_ns_b'), 'ns')
 
