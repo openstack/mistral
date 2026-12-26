@@ -41,10 +41,11 @@ def client():
     # which is not always possible
     # See lp-2048851
     loader = loading.get_plugin_loader('admin_token')
-    session_loader = loading.session.Session()
 
     auth = loader.load_from_options(endpoint=auth_url, token=ctx.auth_token)
-    session = session_loader.load_from_options(auth=auth)
+    session = loading.load_session_from_conf_options(
+        CONF, 'keystone', auth=auth
+    )
 
     cl = ks_client.Client(session=session)
 

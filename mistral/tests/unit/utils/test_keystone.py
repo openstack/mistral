@@ -17,8 +17,27 @@ from unittest import mock
 from keystoneauth1 import loading as ks_loading
 from oslo_config import cfg
 
+from mistral import context
 from mistral.tests.unit import base
 from mistral.utils.openstack import keystone
+
+
+def _register_auth_options():
+    # The auth options are registered by the auth plugin loading
+    # machinery at runtime; mirror that here. Give the required
+    # auth-url option a default as well: the per-test overrides are
+    # restored on cleanup, and a later test of the same worker
+    # process parsing the config (e.g. the policy fixture of the API
+    # tests) would otherwise fail with RequiredOptError on the
+    # registered but valueless auth-url option.
+    ks_loading.register_auth_conf_options(cfg.CONF, 'keystone_authtoken')
+    cfg.CONF.register_opts(
+        ks_loading.get_auth_plugin_conf_options('password'),
+        group='keystone_authtoken',
+    )
+    cfg.CONF.set_default(
+        'auth_url', 'http://localhost/identity/v3', 'keystone_authtoken'
+    )
 
 
 @mock.patch.object(keystone, 'ks_client')
@@ -27,21 +46,7 @@ class AdminClientTest(base.BaseTest):
     def setUp(self):
         super(AdminClientTest, self).setUp()
 
-        # The auth options are registered by the auth plugin loading
-        # machinery at runtime; mirror that here. Give the required
-        # auth-url option a default as well: the per-test overrides are
-        # restored on cleanup, and a later test of the same worker
-        # process parsing the config (e.g. the policy fixture of the API
-        # tests) would otherwise fail with RequiredOptError on the
-        # registered but valueless auth-url option.
-        ks_loading.register_auth_conf_options(cfg.CONF, 'keystone_authtoken')
-        cfg.CONF.register_opts(
-            ks_loading.get_auth_plugin_conf_options('password'),
-            group='keystone_authtoken',
-        )
-        cfg.CONF.set_default(
-            'auth_url', 'http://localhost/identity/v3', 'keystone_authtoken'
-        )
+        _register_auth_options()
 
         self.override_config('auth_type', 'password', 'keystone_authtoken')
 
@@ -68,3 +73,26 @@ class AdminClientTest(base.BaseTest):
             session=m_loading.load_session_from_conf_options.return_value,
             endpoint_override='https://keystone.example/v3',
         )
+
+
+class UserClientTest(base.BaseTest):
+    def setUp(self):
+        super(UserClientTest, self).setUp()
+
+        _register_auth_options()
+
+        context.set_ctx(context.MistralContext(auth_token='token'))
+        self.addCleanup(context.set_ctx, None)
+
+    def test_client_uses_cafile(self):
+        self.override_config('cafile', '/path/to/ca.pem', 'keystone')
+
+        self.assertEqual('/path/to/ca.pem', keystone.client().session.verify)
+
+    def test_client_uses_insecure(self):
+        self.override_config('insecure', True, 'keystone')
+
+        self.assertIs(False, keystone.client().session.verify)
+
+    def test_client_verifies_by_default(self):
+        self.assertIs(True, keystone.client().session.verify)
