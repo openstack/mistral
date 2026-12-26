@@ -1233,6 +1233,29 @@ class ActionDefinitionTest(SQLAlchemyTest):
 
         self.assertEqual(updated, fetched)
 
+    def test_update_action_definition_in_other_namespace(self):
+        created = db_api.create_action_definition(ACTION_DEFINITIONS[2])
+
+        values = {'namespace': 'nope', 'description': 'my new desc'}
+
+        self.assertRaises(
+            exc.DBEntityNotFoundError,
+            db_api.update_action_definition,
+            created.name,
+            values,
+        )
+        self.assertEqual(
+            created.description,
+            db_api.get_action_definition(created.id).description,
+        )
+
+        db_api.update_action_definition(created.id, values)
+
+        fetched = db_api.get_action_definition(created.id)
+
+        self.assertEqual('', fetched.namespace)
+        self.assertEqual('my new desc', fetched.description)
+
     def test_update_other_project_action_definition(self):
         values = copy.deepcopy(ACTION_DEFINITIONS[2])
         values['scope'] = 'public'

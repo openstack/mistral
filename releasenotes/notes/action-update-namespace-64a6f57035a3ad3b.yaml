@@ -1,0 +1,7 @@
+---
+fixes:
+  - |
+    Updating an ad-hoc action by name with a namespace in which it does not
+    exist now returns 404, instead of moving the action of the default
+    namespace to this namespace. An update by ID keeps the action in its
+    own namespace.
