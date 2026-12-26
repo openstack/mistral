@@ -719,6 +719,24 @@ class TestWorkflowsController(base.APITest):
 
         self.assertDictEqual(expected_dict, param_dict)
 
+    def test_get_all_pagination_sort_in_next_link(self):
+        for name in ('wf_a', 'wf_b'):
+            db_api.create_workflow_definition({'name': name, 'spec': {}})
+
+        resp = self.app.get(
+            '/v2/workflows?limit=1&sort_keys=name&sort_dirs=desc'
+        )
+
+        self.assertEqual(['wf_b'], [w['name'] for w in resp.json['workflows']])
+
+        # The DB layer adds 'id' to get a stable order.
+        self.assertIn('sort_keys=name,id', resp.json['next'])
+        self.assertIn('sort_dirs=desc,asc', resp.json['next'])
+
+        resp = self.app.get(resp.json['next'])
+
+        self.assertEqual(['wf_a'], [w['name'] for w in resp.json['workflows']])
+
     def test_get_all_pagination_limit_negative(self):
         resp = self.app.get(
             '/v2/workflows?limit=-1&sort_keys=id,name&sort_dirs=asc,asc',

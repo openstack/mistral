@@ -125,7 +125,4 @@ class SubExecutionsController(rest.RestController):
 
         sub_executions_resource = _get_sub_executions(origin, id, filters)
 
-        return resources.Executions.convert_with_links(
-            sub_executions_resource,
-            request.application_url,
-        )
+        return resources.Executions.convert_with_links(sub_executions_resource)

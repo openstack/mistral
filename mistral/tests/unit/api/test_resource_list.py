@@ -12,26 +12,42 @@
 #    License for the specific language governing permissions and limitations
 #    under the License.
 
+from unittest import mock
+
 from oslotest import base
+import webob
 
 from mistral.api.controllers.v2 import resources
 
 
 class TestResourceList(base.BaseTestCase):
-    def test_next_link_correctness(self):
-        task = resources.Task.sample()
+    def _get_next(self, url, limit=1):
+        with mock.patch('pecan.request', webob.Request.blank(url)):
+            return resources.Tasks.convert_with_links(
+                [resources.Task.sample()], limit
+            ).next
 
-        result = resources.Tasks.convert_with_links(
-            resources=[task],
-            limit=1,
-            url='https://localhost:8080',
-            sort_keys='created_at,id',
-            sort_dirs='asc,asc',
-            fields='',
-            state='eq:RUNNING',
+    def test_next_link_correctness(self):
+        url = (
+            'https://localhost:8080/v2/tasks?limit=1&state=eq:RUNNING'
+            '&sort_keys=created_at,id&name=a%26b'
+        )
+        marker = '&marker=' + resources.Task.sample().id
+
+        self.assertEqual(url + marker, self._get_next(url))
+
+        # The marker of the request is replaced.
+        self.assertEqual(url + marker, self._get_next(url + '&marker=old'))
+
+    def test_next_link_nested_resource(self):
+        url = 'https://localhost:8080/v2/executions/1/tasks?limit=1'
+
+        self.assertEqual(
+            url + '&marker=' + resources.Task.sample().id, self._get_next(url)
         )
 
-        next_link = result.next
+    def test_no_next_link(self):
+        url = 'https://localhost:8080/v2/tasks'
 
-        self.assertIn('state=eq:RUNNING', next_link)
-        self.assertIn('sort_keys=created_at,id', next_link)
+        self.assertFalse(self._get_next(url, limit=2))
+        self.assertFalse(self._get_next(url, limit=None))

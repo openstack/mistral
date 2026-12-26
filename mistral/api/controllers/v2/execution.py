@@ -512,6 +512,5 @@ class ExecutionsController(rest.RestController):
             sort_dirs=sort_dirs,
             fields=fields,
             all_projects=all_projects,
-            link_args={'include_output': True} if include_output else None,
             **filters,
         )

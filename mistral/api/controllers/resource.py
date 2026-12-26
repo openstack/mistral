@@ -13,7 +13,9 @@
 #    limitations under the License.
 
 import json
+from urllib import parse
 
+import pecan
 from wsme import types as wtypes
 
 from mistral_lib import utils
@@ -125,16 +127,12 @@ class ResourceList(Resource):
         return getattr(self, self._type)
 
     @classmethod
-    def convert_with_links(
-        cls, resources, limit, url=None, fields=None, **kwargs
-    ):
+    def convert_with_links(cls, resources, limit=None, **link_args):
         resource_list = cls()
 
         setattr(resource_list, resource_list._type, resources)
 
-        resource_list.next = resource_list.get_next(
-            limit, url=url, fields=fields, **kwargs
-        )
+        resource_list.next = resource_list.get_next(limit, **link_args)
 
         return resource_list
 
@@ -142,50 +140,25 @@ class ResourceList(Resource):
         """Return whether resources has more items."""
         return len(self.collection) and len(self.collection) == limit
 
-    def get_next(self, limit, url=None, fields=None, **kwargs):
-        """Return a link to the next subset of the resources."""
+    def get_next(self, limit, **link_args):
+        """Return a link to the next subset of the resources.
+
+        :param limit: The maximum number of resources in a page.
+        :param link_args: Query arguments that replace those of the request.
+        """
         if not self.has_next(limit):
             return wtypes.Unset
 
-        q_args = ''
-        nulls = []
+        # Start from the query string of the request, so the next page uses
+        # the same arguments as this one.
+        params = pecan.request.GET.copy()
+        params.update(link_args)
+        params['marker'] = self.collection[-1].id
 
-        for key, value in kwargs.items():
-            if isinstance(value, dict):
-                op, val = next(iter(value.items()))
-
-                if val is None:
-                    nulls.append(key)
-                    continue
-
-                if isinstance(val, list):
-                    val = ','.join(val)
-
-                q_args += '%s=%s:%s&' % (key, op, val)
-            else:
-                q_args += '%s=%s&' % (key, value)
-
-        if nulls:
-            q_args += 'nulls=%s&' % ','.join(nulls)
-
-        resource_args = '?%(args)slimit=%(limit)d&marker=%(marker)s' % {
-            'args': q_args,
-            'limit': limit,
-            'marker': self.collection[-1].id,
-        }
-
-        # Fields is handled specially here, we can move it above when it's
-        # supported by all resources query.
-        if fields:
-            resource_args += '&fields=%s' % fields
-
-        next_link = "%(host_url)s/v2/%(resource)s%(args)s" % {
-            'host_url': url,
-            'resource': self._type,
-            'args': resource_args,
-        }
-
-        return next_link
+        return '%s?%s' % (
+            pecan.request.path_url,
+            parse.urlencode(list(params.items()), safe=',:'),
+        )
 
     def to_dict(self):
         d = {}
