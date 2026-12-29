@@ -12,6 +12,8 @@
 # License for the specific language governing permissions and limitations
 # under the License.
 
+from oslo_policy import policy as oslo_policy
+
 from mistral.api import access_control as acl
 from mistral import exceptions as exc
 from mistral.tests.unit import base
@@ -68,4 +70,34 @@ class PolicyTest(base.BaseTest):
             'example:admin_or_owner',
             auth_ctx,
             target,
+        )
+
+    def test_scope_mismatch_raises_not_allowed(self):
+        self._register_project_scoped_rule()
+        auth_ctx = base.get_context(default=True, admin=True)
+        auth_ctx.system_scope = 'all'
+
+        self.assertRaises(
+            exc.NotAllowedException,
+            acl.enforce,
+            'example:project_scoped',
+            auth_ctx,
+        )
+
+    def test_scope_mismatch_without_raise(self):
+        self._register_project_scoped_rule()
+        auth_ctx = base.get_context(default=True, admin=True)
+        auth_ctx.system_scope = 'all'
+
+        self.assertFalse(
+            acl.enforce('example:project_scoped', auth_ctx, do_raise=False)
+        )
+
+    def _register_project_scoped_rule(self):
+        acl._ENFORCER.register_default(
+            oslo_policy.RuleDefault(
+                'example:project_scoped',
+                'rule:admin_only',
+                scope_types=['project'],
+            )
         )
